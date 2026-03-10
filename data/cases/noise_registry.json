@@ -1,0 +1,21 @@
+{
+  "entries": [],
+  "metadata": {
+    "created_at": "2026-03-10T00:00:00Z",
+    "updated_at": "2026-03-10T00:00:00Z",
+    "description": "Registry of false positive patterns to deprioritize in future triage"
+  },
+  "schema": {
+    "entry": {
+      "project": "项目名称",
+      "title": "finding 标题",
+      "file": "文件路径",
+      "check": "检测器名称",
+      "location": "位置（file:line）",
+      "notes": "人工判断说明",
+      "first_marked_at": "首次标记时间",
+      "updated_at": "最后更新时间",
+      "count": "被标记次数（多次确认更可信）"
+    }
+  }
+}

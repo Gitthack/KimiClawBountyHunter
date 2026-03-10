@@ -591,6 +591,230 @@ python3 scripts/triage_findings.py --project my-project
 - Slither 输出可能损坏
 - 解决方法：重新运行扫描，检查磁盘空间
 
+## 第四阶段：Case 管理与误报反馈回路
+
+建立 Case 追踪和噪音沉淀机制，逐步减少重复误报。
+
+### Case 生命周期
+
+```
+[triage] → [open] → [false_positive/monitoring/needs_review] → [closed]
+                ↓
+          [noise registry]
+                ↓
+        [deprioritize in future triage]
+```
+
+### Step 1: 查看生成的 Cases
+
+运行 triage 后，会自动生成 case 文件：
+
+```bash
+# Triage（自动生成 cases）
+python3 scripts/triage_findings.py --project my-project
+
+# 查看生成的 cases
+cat data/cases/my-project_cases_YYYYMMDD.json
+```
+
+**Case 文件结构**：
+
+```json
+{
+  "project": "my-project",
+  "generated_at": "2026-03-10T10:00:00Z",
+  "stats": {
+    "total_cases": 5,
+    "deprioritized": 1,
+    "open": 5,
+    "false_positive": 0
+  },
+  "cases": [
+    {
+      "case_id": "CASE-MY-PROJECT-20260310-001-a3f2",
+      "project": "my-project",
+      "rank": 1,
+      "title": "Reentrancy in Vault.withdraw()",
+      "location": "contracts/Vault.sol:45",
+      "file": "contracts/Vault.sol",
+      "line": 45,
+      "check": "reentrancy-eth",
+      "confidence": "needs_review",
+      "severity": "high",
+      "status": "open",
+      "score": 1080,
+      "created_at": "2026-03-10T10:00:00Z",
+      "updated_at": "2026-03-10T10:00:00Z",
+      "notes": ""
+    }
+  ]
+}
+```
+
+### Step 2: 更新 Case 状态
+
+人工复查后，更新 case 状态：
+
+```bash
+# 标记为 false positive（进入噪音登记簿）
+python3 scripts/update_case.py \
+  --project my-project \
+  --case-id CASE-MY-PROJECT-20260310-001-a3f2 \
+  --status false_positive \
+  --notes "This is a known pattern, OZ handles it internally"
+
+# 标记为需要复查
+python3 scripts/update_case.py \
+  --project my-project \
+  --case-id CASE-MY-PROJECT-20260310-002-b4e1 \
+  --status needs_review \
+  --notes "Confirmed suspicious, need PoC"
+
+# 标记为监控中
+python3 scripts/update_case.py \
+  --project my-project \
+  --case-id CASE-MY-PROJECT-20260310-003-c5d0 \
+  --status monitoring \
+  --notes "Waiting for project response"
+
+# 标记为已关闭
+python3 scripts/update_case.py \
+  --project my-project \
+  --case-id CASE-MY-PROJECT-20260310-004-d6a9 \
+  --status closed \
+  --notes "Report submitted, bounty received"
+```
+
+**支持的状态**：
+- `open`: 初始状态
+- `false_positive`: 误报，进入噪音登记簿
+- `needs_review`: 确认需要深入复查
+- `monitoring`: 暂时无法确认，持续监控
+- `closed`: 已处理完毕
+
+### Step 3: False Positive 进入噪音登记簿
+
+当 case 被标记为 `false_positive` 时，会自动更新 `data/cases/noise_registry.json`：
+
+```json
+{
+  "entries": [
+    {
+      "project": "my-project",
+      "title": "Reentrancy in Vault.withdraw()",
+      "file": "contracts/Vault.sol",
+      "check": "reentrancy-eth",
+      "location": "contracts/Vault.sol:45",
+      "notes": "OZ handles this internally",
+      "first_marked_at": "2026-03-10T10:00:00Z",
+      "updated_at": "2026-03-10T10:00:00Z",
+      "count": 1
+    }
+  ],
+  "updated_at": "2026-03-10T10:00:00Z"
+}
+```
+
+### Step 4: 后续 Triage 自动降权
+
+下次运行 triage 时，系统会自动：
+
+1. **加载噪音登记簿**
+2. **匹配已知噪音**：项目 + 文件 + 标题 或 项目 + 文件 + check
+3. **降权处理**：分数减去 500（但不删除）
+4. **标记说明**：在输出中显示 `DEPRIORITIZED`
+
+```bash
+python3 scripts/triage_findings.py --project my-project
+
+# 输出示例：
+# 📚 Loading noise registry...
+#    Loaded 3 known noise patterns
+#
+# 🧹 Filtering noise...
+#    After noise filter: 10
+#
+# 📊 Scoring and ranking...
+#    (Known false positives will be deprioritized)
+#
+# 1. 🔴 [NEEDS_REVIEW] Score: 1080
+#    🆔 Case ID: CASE-MY-PROJECT-20260310-001-a3f2
+#
+# 4. 🟡 [CANDIDATE] Score: 120
+#    🆔 Case ID: CASE-MY-PROJECT-20260310-004-d6a9
+#    ⚠️  DEPRIORITIZED: Known false positive from noise registry
+```
+
+### 降权 vs 硬过滤的区别
+
+| 策略 | 行为 | 适用场景 |
+|------|------|----------|
+| **降权**（当前实现） | 分数 -500，排名降低，但仍可见 | 不确定的误报，保留观察 |
+| **硬过滤** | 直接删除，不再出现 | 确认的噪音，永久排除 |
+
+**为什么选择降权**：
+- 防止误杀：如果登记有误，仍能看见
+- 可追溯：保留完整记录，便于审计
+- 可恢复：取消 false_positive 后自动恢复权重
+
+### 禁用降权（如果需要）
+
+```bash
+# 使用 --no-deprioritize 禁用噪音降权
+python3 scripts/triage_findings.py --project my-project --no-deprioritize
+```
+
+### Case ID 生成规则
+
+```
+CASE-{PROJECT_UPPER}-{DATE}-{INDEX}-{HASH}
+
+示例：CASE-MY-PROJECT-20260310-001-a3f2
+
+- PROJECT_UPPER: 项目名大写
+- DATE: YYYYMMDD
+- INDEX: 排名序号（001, 002, ...）
+- HASH: 内容短 hash（区分不同 finding）
+```
+
+### 完整反馈回路流程
+
+```bash
+# 1. 运行 triage（生成 cases）
+python3 scripts/triage_findings.py --project my-project
+
+# 2. 人工复查后，标记误报
+python3 scripts/update_case.py \
+  --project my-project \
+  --case-id CASE-MY-PROJECT-20260310-003-c5d0 \
+  --status false_positive
+
+# 3. 下次 triage 自动降权
+python3 scripts/triage_findings.py --project my-project
+#    该 finding 分数降低，排名靠后
+
+# 4. 生成 alert（排除或降低已确认误报）
+python3 scripts/format_alert.py --project my-project
+python3 scripts/send_telegram.py
+```
+
+### Case 管理最佳实践
+
+1. **及时更新**：复查后立即更新状态，不要积压
+2. **写清楚 notes**：说明为什么标记为 false_positive
+3. **定期回顾**：检查 noise_registry，确认误报模式是否正确
+4. **不要硬删除**：保留所有记录，便于追溯
+
+### 清理噪音登记簿（谨慎操作）
+
+```bash
+# 查看当前登记簿
+cat data/cases/noise_registry.json
+
+# 如需手动删除某条（不推荐）
+# 直接编辑文件，删除对应 entry
+```
+
 ## 快速开始
 
 ```bash

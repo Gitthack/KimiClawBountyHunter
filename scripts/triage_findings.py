@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """
 triage_findings.py
-读取统一 finding 数据，去重、按优先级排序，选出前 3 条最值得复查的线索。
+读取统一 finding 数据，去重、按优先级排序，生成 cases。
+
+新增功能：
+- 为每条 finding 分配唯一 case_id
+- 输出到 data/cases/{project}_cases_*.json
+- 参考 noise_registry 对历史 false_positive 降权（不删除）
 
 优先级：needs_review > candidate > observation
 去重：同文件同标题只保留一条
-输出：仅前 3 条到 data/triage/
+输出：triaged findings + cases 文件
 """
 
 import argparse
@@ -22,7 +27,64 @@ def parse_args():
     parser.add_argument("--project", "-p", required=True, help="Project name")
     parser.add_argument("--scan-file", "-s", help="Specific scan file (auto-detect if not set)")
     parser.add_argument("--top", "-n", type=int, default=3, help="Number of top findings to output (default: 3)")
+    parser.add_argument("--no-deprioritize", action="store_true", help="Disable noise-based deprioritization")
     return parser.parse_args()
+
+
+def generate_case_id(project, finding, index):
+    """生成唯一 case_id"""
+    # 格式: CASE-{project}-{date}-{index}-{short_hash}
+    date_str = datetime.now().strftime("%Y%m%d")
+    
+    # 使用 finding 内容生成短 hash（用于区分不同 finding）
+    content = f"{finding.get('file', '')}:{finding.get('line', 0)}:{finding.get('title', '')}"
+    short_hash = hex(hash(content) % 10000)[2:].zfill(4)
+    
+    case_id = f"CASE-{project.upper()}-{date_str}-{index:03d}-{short_hash}"
+    return case_id
+
+
+def load_noise_registry(noise_path="data/cases/noise_registry.json"):
+    """加载噪音登记簿"""
+    if not os.path.exists(noise_path):
+        return {}
+    
+    try:
+        with open(noise_path, "r") as f:
+            data = json.load(f)
+        
+        # 构建查找字典
+        noise_map = {}
+        for entry in data.get("entries", []):
+            key = f"{entry.get('project')}:{entry.get('file')}:{entry.get('title')}"
+            noise_map[key] = entry
+            
+            # 也支持模糊匹配（只匹配文件和 check）
+            fuzzy_key = f"{entry.get('project')}:{entry.get('file')}:{entry.get('check')}"
+            if fuzzy_key not in noise_map:
+                noise_map[fuzzy_key] = entry
+        
+        return noise_map
+    except:
+        return {}
+
+
+def is_known_noise(finding, project, noise_registry):
+    """检查是否是已知的 false_positive"""
+    if not noise_registry:
+        return False, None
+    
+    # 精确匹配：项目 + 文件 + 标题
+    exact_key = f"{project}:{finding.get('file')}:{finding.get('title')}"
+    if exact_key in noise_registry:
+        return True, noise_registry[exact_key]
+    
+    # 模糊匹配：项目 + 文件 + check
+    fuzzy_key = f"{project}:{finding.get('file')}:{finding.get('check')}"
+    if fuzzy_key in noise_registry:
+        return True, noise_registry[fuzzy_key]
+    
+    return False, None
 
 
 def find_scan_file(project_name, scans_dir="data/scans"):
@@ -53,13 +115,11 @@ def deduplicate_findings(findings):
     seen = OrderedDict()
     
     for finding in findings:
-        # 创建唯一键：文件 + 标题
         key = f"{finding.get('file', '')}:{finding.get('title', '')}"
         
         if key not in seen:
             seen[key] = finding
         else:
-            # 如果已存在，保留 severity 更高的
             existing = seen[key]
             severity_order = {"high": 3, "medium": 2, "low": 1, "informational": 0}
             
@@ -79,13 +139,11 @@ def determine_confidence(finding):
     file_path = finding.get("file", "").lower()
     severity = finding.get("severity", "").lower()
     
-    # 首先过滤掉非核心文件
     skip_patterns = ["test", "script", "mock", "utils", "lib/", "node_modules"]
     for pattern in skip_patterns:
         if pattern in file_path:
             return "observation"
     
-    # needs_review: 明显的安全问题 + 涉及资金 + High severity
     needs_review_checks = [
         "reentrancy", "access-control", "unchecked-transfer",
         "missing-access", "tx-origin"
@@ -95,7 +153,6 @@ def determine_confidence(finding):
         if nr in check and severity in ["high", "critical"]:
             return "needs_review"
     
-    # candidate: 可能有问题，但不是明显的资金风险
     candidate_checks = [
         "arithmetic", "delegatecall", "assembly", "encode-packed",
         "unchecked-lowlevel", "unchecked-send"
@@ -105,15 +162,27 @@ def determine_confidence(finding):
         if c in check and severity in ["medium", "high"]:
             return "candidate"
     
-    # 默认 observation
     return "observation"
 
 
-def score_finding(finding):
-    """为 finding 打分，用于排序 - 优先按置信度，其次按严重性"""
+def score_finding(finding, project, noise_registry, deprioritize=True):
+    """为 finding 打分 - 支持基于噪音的降权"""
     score = 0
+    deprioritize_info = None
     
-    # 置信度权重（最高优先级）
+    # 检查是否是已知噪音
+    if deprioritize and noise_registry:
+        is_noise, noise_entry = is_known_noise(finding, project, noise_registry)
+        if is_noise:
+            # 降权但不删除：减去固定分数
+            score -= 500
+            deprioritize_info = {
+                "reason": "Known false positive from noise registry",
+                "first_marked": noise_entry.get("first_marked_at"),
+                "count": noise_entry.get("count", 1)
+            }
+    
+    # 置信度权重
     confidence_scores = {
         "needs_review": 1000,
         "candidate": 100,
@@ -138,7 +207,7 @@ def score_finding(finding):
             score += 30
             break
     
-    return score
+    return score, deprioritize_info
 
 
 def filter_noise(findings):
@@ -150,20 +219,16 @@ def filter_noise(findings):
         severity = finding.get("severity", "").lower()
         file_path = finding.get("file", "").lower()
         
-        # 丢弃 informational/optimization
         if severity == "informational":
             continue
         
-        # 丢弃 dead code / naming / style 问题
         noise_checks = ["dead-code", "naming-convention", "unused", "solhint"]
         if any(nc in check for nc in noise_checks):
             continue
         
-        # 丢弃 test/script 文件
         if any(x in file_path for x in ["/test/", "/script/", "/tests/", ".t.sol"]):
             continue
         
-        # 丢弃依赖库
         if any(x in file_path for x in ["/lib/", "node_modules", "@openzeppelin"]):
             continue
         
@@ -172,36 +237,50 @@ def filter_noise(findings):
     return filtered
 
 
-def generate_triage_item(finding, rank):
-    """生成 triage 条目"""
+def generate_case(finding, project, rank, score, deprioritize_info=None):
+    """生成 case 条目"""
     confidence = determine_confidence(finding)
+    case_id = generate_case_id(project, finding, rank)
     
-    # 根据置信度生成下一步建议
     next_steps = {
         "needs_review": "优先复查（明显可疑）",
         "candidate": "人工验证（可能有问题）",
         "observation": "低优先级监控"
     }
     
-    # 快速判断建议
     quick_judges = {
         "needs_review": "YES（明显有问题）",
         "candidate": "CHECK（需要验证）",
         "observation": "NO（可能是设计）"
     }
     
-    return {
+    case = {
+        "case_id": case_id,
+        "project": project,
         "rank": rank,
         "title": finding.get("title", "Untitled"),
         "location": f"{finding.get('file', 'unknown')}:{finding.get('line', 0)}",
+        "file": finding.get("file", "unknown"),
+        "line": finding.get("line", 0),
+        "check": finding.get("check", "unknown"),
         "reason": finding.get("description", "")[:150] + "..." if len(finding.get("description", "")) > 150 else finding.get("description", ""),
         "next_step": next_steps.get(confidence, "人工复查"),
         "quick_judge": quick_judges.get(confidence, "CHECK"),
         "confidence": confidence,
         "severity": finding.get("severity", "unknown"),
-        "check": finding.get("check", "unknown"),
-        "score": score_finding(finding)
+        "status": "open",  # open, false_positive, needs_review, monitoring, closed
+        "score": score,
+        "created_at": datetime.now().isoformat(),
+        "updated_at": datetime.now().isoformat(),
+        "notes": "",
+        "raw_finding": finding
     }
+    
+    if deprioritize_info:
+        case["deprioritized"] = True
+        case["deprioritize_reason"] = deprioritize_info
+    
+    return case
 
 
 def save_triage(triage_items, project_name, all_count, filtered_count, output_dir="data/triage"):
@@ -211,7 +290,6 @@ def save_triage(triage_items, project_name, all_count, filtered_count, output_di
     filename = f"{project_name}_triage_{datetime.now().strftime('%Y%m%d')}.json"
     output_path = os.path.join(output_dir, filename)
     
-    # 分离不同置信度的项目
     needs_review = [i for i in triage_items if i["confidence"] == "needs_review"]
     candidates = [i for i in triage_items if i["confidence"] == "candidate"]
     observations = [i for i in triage_items if i["confidence"] == "observation"]
@@ -236,12 +314,40 @@ def save_triage(triage_items, project_name, all_count, filtered_count, output_di
     return output_path
 
 
+def save_cases(cases, project_name, deprioritized_count=0, output_dir="data/cases"):
+    """保存 cases 文件"""
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    
+    filename = f"{project_name}_cases_{datetime.now().strftime('%Y%m%d')}.json"
+    output_path = os.path.join(output_dir, filename)
+    
+    output_data = {
+        "project": project_name,
+        "generated_at": datetime.now().isoformat(),
+        "stats": {
+            "total_cases": len(cases),
+            "deprioritized": deprioritized_count,
+            "open": len([c for c in cases if c.get("status") == "open"]),
+            "false_positive": len([c for c in cases if c.get("status") == "false_positive"]),
+            "needs_review": len([c for c in cases if c.get("status") == "needs_review"]),
+            "monitoring": len([c for c in cases if c.get("status") == "monitoring"]),
+            "closed": len([c for c in cases if c.get("status") == "closed"])
+        },
+        "cases": cases
+    }
+    
+    with open(output_path, "w") as f:
+        json.dump(output_data, f, indent=2)
+    
+    return output_path
+
+
 def main():
     """主函数"""
     args = parse_args()
     
-    print("🔍 Triage Findings (Low Noise Mode)")
-    print("-" * 50)
+    print("🔍 Triage Findings (With Case Management)")
+    print("=" * 60)
     
     # 1. 查找扫描文件
     scan_file = args.scan_file or find_scan_file(args.project)
@@ -259,55 +365,101 @@ def main():
         print("⚠️  No findings to triage")
         return 0
     
-    # 3. 过滤噪音
+    # 3. 加载噪音登记簿
+    noise_registry = {}
+    if not args.no_deprioritize:
+        print("\n📚 Loading noise registry...")
+        noise_registry = load_noise_registry()
+        if noise_registry:
+            print(f"   Loaded {len(noise_registry)} known noise patterns")
+        else:
+            print("   No noise registry found (will create on first false_positive)")
+    
+    # 4. 过滤噪音
     print("\n🧹 Filtering noise...")
     filtered = filter_noise(all_findings)
     print(f"   After noise filter: {len(filtered)} (dropped {len(all_findings) - len(filtered)})")
     
-    # 4. 去重
+    # 5. 去重
     print("\n🔍 Deduplicating...")
     deduped = deduplicate_findings(filtered)
     print(f"   After dedup: {len(deduped)} (removed {len(filtered) - len(deduped)} duplicates)")
     
-    # 5. 打分排序
+    # 6. 打分排序（带降权）
     print("\n📊 Scoring and ranking...")
-    scored = [(f, score_finding(f), determine_confidence(f)) for f in deduped]
-    # 按分数降序，同分数按置信度排序
+    if noise_registry:
+        print("   (Known false positives will be deprioritized)")
+    
+    scored = []
+    for finding in deduped:
+        score, dep_info = score_finding(finding, args.project, noise_registry, not args.no_deprioritize)
+        confidence = determine_confidence(finding)
+        scored.append((finding, score, confidence, dep_info))
+    
     scored.sort(key=lambda x: (x[1], x[2]), reverse=True)
     
-    # 6. 选择前 N 条
-    top_findings = scored[:args.top]
+    # 7. 选择前 N 条并生成 cases
+    print("\n" + "=" * 60)
+    print(f"🎯 TOP {args.top} FINDINGS & CASES")
+    print("=" * 60)
     
-    # 7. 生成 triage 条目
-    print("\n" + "-" * 50)
-    print(f"🎯 TOP {len(top_findings)} FINDINGS")
-    print("-" * 50)
-    
+    cases = []
     triage_items = []
-    for rank, (finding, score, confidence) in enumerate(top_findings, 1):
-        item = generate_triage_item(finding, rank)
-        triage_items.append(item)
+    deprioritized_count = 0
+    
+    for rank, (finding, score, confidence, dep_info) in enumerate(scored[:args.top], 1):
+        # 生成 case
+        case = generate_case(finding, args.project, rank, score, dep_info)
+        cases.append(case)
         
-        emoji = "🔴" if item["confidence"] == "needs_review" else "🟡" if item["confidence"] == "candidate" else "⚪"
-        print(f"\n{rank}. {emoji} [{item['confidence'].upper()}] Score: {score}")
-        print(f"   {item['title'][:60]}...")
-        print(f"   📍 {item['location']}")
-        print(f"   👉 Quick judge: {item['quick_judge']}")
+        # 同时生成 triage item（兼容旧格式）
+        triage_item = {
+            "case_id": case["case_id"],
+            "rank": rank,
+            "title": case["title"],
+            "location": case["location"],
+            "confidence": case["confidence"],
+            "severity": case["severity"],
+            "quick_judge": case["quick_judge"],
+            "score": score
+        }
+        triage_items.append(triage_item)
+        
+        emoji = "🔴" if confidence == "needs_review" else "🟡" if confidence == "candidate" else "⚪"
+        
+        print(f"\n{rank}. {emoji} [{confidence.upper()}] Score: {score}")
+        print(f"   🆔 Case ID: {case['case_id']}")
+        print(f"   📍 {case['title'][:60]}...")
+        print(f"   👉 Quick judge: {case['quick_judge']}")
+        
+        if dep_info:
+            print(f"   ⚠️  DEPRIORITIZED: {dep_info['reason']}")
+            deprioritized_count += 1
     
-    # 8. 保存
-    output_path = save_triage(triage_items, args.project, len(all_findings), len(deduped))
-    print(f"\n💾 Saved to: {output_path}")
+    # 8. 保存 triage 结果
+    triage_path = save_triage(triage_items, args.project, len(all_findings), len(deduped))
+    print(f"\n💾 Triage saved: {triage_path}")
     
-    # 9. 统计摘要
-    print("\n" + "-" * 50)
+    # 9. 保存 cases
+    cases_path = save_cases(cases, args.project, deprioritized_count)
+    print(f"💾 Cases saved: {cases_path}")
+    
+    # 10. 统计摘要
+    print("\n" + "=" * 60)
     print("📈 Triage Summary")
-    print("-" * 50)
+    print("=" * 60)
     print(f"   Raw findings: {len(all_findings)}")
     print(f"   After filter: {len(deduped)}")
-    print(f"   🔴 needs_review: {len([i for i in triage_items if i['confidence'] == 'needs_review'])}")
-    print(f"   🟡 candidate: {len([i for i in triage_items if i['confidence'] == 'candidate'])}")
-    print(f"   ⚪ observation: {len([i for i in triage_items if i['confidence'] == 'observation'])}")
-    print(f"\n📌 Next step: Run format_alert.py --project {args.project}")
+    print(f"   🔴 needs_review: {len([c for c in cases if c['confidence'] == 'needs_review'])}")
+    print(f"   🟡 candidate: {len([c for c in cases if c['confidence'] == 'candidate'])}")
+    print(f"   ⚪ observation: {len([c for c in cases if c['confidence'] == 'observation'])}")
+    if deprioritized_count > 0:
+        print(f"   📉 Deprioritized (known noise): {deprioritized_count}")
+    
+    print(f"\n📌 Next steps:")
+    print(f"   1. Alert:    python3 scripts/format_alert.py --project {args.project}")
+    print(f"   2. Review:   Check cases in {cases_path}")
+    print(f"   3. Update:   python3 scripts/update_case.py --project {args.project} --case-id CASE-XXX --status false_positive")
     
     return 0
 
