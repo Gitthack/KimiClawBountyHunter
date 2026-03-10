@@ -27,13 +27,20 @@ SIGNAL_RADAR → RESEARCH → CONTENT_ENGINE → BUILDER_ENGINE → MONETIZATION
    热点发现     深度研究      内容生成         产品开发        变现分析
 ```
 
-## Creator Radar Pipeline v5 (with Trend Analytics + Dashboard)
+## Creator Radar Pipeline v5 (with Truth Verification)
 
 ```
-Radar Scan → Trend Analytics → Signal Verification → Signal Scoring → Content Generation → Builder Engine → Dashboard → Telegram
-     ↓              ↓                    ↓                  ↓                ↓                ↓              ↓         ↓
-  扫描信号      趋势速度计算         验证真实性         多维度评分      生成可发布内容      产品机会      汇总看板    Telegram
+Radar Scan → Trend Analytics → Truth Verification → Signal Verification → Signal Scoring → Content Generation → Builder Engine → Dashboard → Telegram
+     ↓              ↓                   ↓                    ↓                  ↓                ↓                ↓              ↓         ↓
+  扫描信号      趋势速度计算        真相核查           验证真实性         多维度评分      生成可发布内容      产品机会      汇总看板    Telegram
                                                                  
+Truth Verification (NEW):
+- CLAIM: 需要验证的具体事实
+- VERIFICATION_STATUS: VERIFIED / UNVERIFIED / CONFLICTED
+- PRIMARY_SOURCE_PRESENT: 是否存在一手源
+- TIME_CHECK: 日期验证
+- CONFIDENCE_SCORE: 基于验证强度的置信度
+
 Trend Analytics:
 - TREND_VELOCITY_SCORE: 趋势速度评分 (0-100)
 - TREND_CATEGORY: Hyper/Fast/Steady/Early/Flat
@@ -48,8 +55,9 @@ Content Generation:
 - CONTENT_FORMAT: ACCOUNT_A_THREAD / ACCOUNT_A_POST / ACCOUNT_B_REPO / ACCOUNT_B_TOOL
 - THREAD_HOOK: 自动生成 hook
 - THREAD_STRUCTURE: Context → Insight → Impact → Takeaway
+- PUBLISHING_STATUS: 基于 VERIFICATION_STATUS 决定是否可发布
 
-Builder Engine (when SIGNAL_SCORE >= 200):
+Builder Engine (when SIGNAL_SCORE >= 200 and VERIFIED):
 - PRODUCT_NAME: 产品名称
 - PROBLEM: 解决的问题
 - SOLUTION: 解决方案
@@ -58,13 +66,6 @@ Builder Engine (when SIGNAL_SCORE >= 200):
 - TIME_TO_BUILD: 开发时间
 - TARGET_USERS: 目标用户
 - MONETIZATION: 变现方式
-
-Creator Dashboard (NEW):
-- TOP_TREND: 每日最热趋势
-- THREAD_IDEAS: 2个 Thread 选题
-- REPO_RADAR: 5个 Repo/工具
-- BUILDER_IDEAS: 3个产品想法
-- Telegram Output: 格式化的每日看板
 ```
 
 ## Boot Sequence
@@ -192,17 +193,24 @@ Radar     Analytics Dashboard Engine     Radar
 5. 更新 memory
 ```
 
-## Creator Radar Output v3
+## Creator Radar Output v3 (with Truth Verification)
 
 | 字段 | 说明 | 示例 |
 |------|------|------|
 | HOT_SIGNAL | 信号摘要 | OpenAI GPT-5 Pro API 发布 |
+| CLAIM | 待验证的具体事实 | "OpenClaw 有 210K stars" |
 | SIGNAL_SOURCE | Fast signal 来源 | Grok X Search |
-| VERIFICATION_SOURCE | 验证来源 | GitHub + 官方文档 |
-| CONFIDENCE_SCORE | 置信度 | 85/100 |
+| VERIFICATION_SOURCE | 验证来源 | GitHub 官方页面 |
+| PRIMARY_SOURCE_PRESENT | 是否存在一手源 | true |
+| EVIDENCE_LINK | 证据链接 | https://github.com/openclaw/openclaw |
+| EVIDENCE_TYPE | 证据类型 | GitHub / Official Blog / Secondary Source |
+| TIME_CHECK | 日期验证 | Consistent / Future Date / Conflicted |
+| VERIFICATION_STATUS | 验证状态 | VERIFIED / UNVERIFIED / CONFLICTED |
+| CONFIDENCE_SCORE | 基于验证强度的置信度 | 95/100 |
 | SIGNAL_STATUS | 信号状态 | VERIFIED_OPPORTUNITY |
 | SIGNAL_SCORE | 三维评分 | TECH: 90, CONTENT: 85, BUILDER: 75 |
 | CONTENT_FORMAT | 内容格式 | ACCOUNT_A_THREAD |
+| PUBLISHING_STATUS | 发布权限 | ✅ Publish / ⚠️ Analysis Only / ❌ Do Not Publish |
 | THREAD_HOOK | Thread 开头句 | "GPT-5 Pro 不是升级，是降维打击..." |
 | THREAD_STRUCTURE | 内容结构 | Context → Insight → Impact → Takeaway |
 | BUILDER_IDEA | 工具想法 | GPT-5 Pro 性能测试工具 |

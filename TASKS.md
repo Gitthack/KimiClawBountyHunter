@@ -46,6 +46,9 @@ T040 Priority: MEDIUM
 T050 Priority: MEDIUM
 运行 Telegram Command System（支持 /radar /trend /dashboard /builder /repos）
 
+T060 Priority: HIGH
+运行 Truth Verification（验证所有信号，区分候选与已验证）
+
 ## Pending Tasks
 P001 Priority: LOW
 设计新的 agent skills
