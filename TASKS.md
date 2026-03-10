@@ -40,6 +40,9 @@ T020 Priority: MEDIUM
 T030 Priority: HIGH
 运行 Trend Analytics（计算趋势速度，提高预测能力）
 
+T040 Priority: MEDIUM
+运行 Creator Dashboard（生成 Telegram 每日看板）
+
 ## Pending Tasks
 P001 Priority: LOW
 设计新的 agent skills

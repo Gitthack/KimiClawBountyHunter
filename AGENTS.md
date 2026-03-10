@@ -27,14 +27,14 @@ SIGNAL_RADAR → RESEARCH → CONTENT_ENGINE → BUILDER_ENGINE → MONETIZATION
    热点发现     深度研究      内容生成         产品开发        变现分析
 ```
 
-## Creator Radar Pipeline v5 (with Trend Analytics)
+## Creator Radar Pipeline v5 (with Trend Analytics + Dashboard)
 
 ```
-Radar Scan → Trend Analytics → Signal Verification → Signal Scoring → Content Generation → Builder Engine → Product Opportunity
-     ↓              ↓                    ↓                  ↓                ↓                ↓              ↓
-  扫描信号      趋势速度计算         验证真实性         多维度评分      生成可发布内容      产品机会      变现分析
+Radar Scan → Trend Analytics → Signal Verification → Signal Scoring → Content Generation → Builder Engine → Dashboard → Telegram
+     ↓              ↓                    ↓                  ↓                ↓                ↓              ↓         ↓
+  扫描信号      趋势速度计算         验证真实性         多维度评分      生成可发布内容      产品机会      汇总看板    Telegram
                                                                  
-Trend Analytics (NEW):
+Trend Analytics:
 - TREND_VELOCITY_SCORE: 趋势速度评分 (0-100)
 - TREND_CATEGORY: Hyper/Fast/Steady/Early/Flat
 - DATA_SOURCES: X/Grok, GitHub, HN, Reddit, Discord
@@ -58,6 +58,13 @@ Builder Engine (when SIGNAL_SCORE >= 200):
 - TIME_TO_BUILD: 开发时间
 - TARGET_USERS: 目标用户
 - MONETIZATION: 变现方式
+
+Creator Dashboard (NEW):
+- TOP_TREND: 每日最热趋势
+- THREAD_IDEAS: 2个 Thread 选题
+- REPO_RADAR: 5个 Repo/工具
+- BUILDER_IDEAS: 3个产品想法
+- Telegram Output: 格式化的每日看板
 ```
 
 ## Boot Sequence
