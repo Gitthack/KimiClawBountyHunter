@@ -16,6 +16,9 @@ T004 Priority: MEDIUM
 T005 Priority: LOW
 系统维护（heartbeat / backup）
 
+T006 Priority: HIGH
+每日扫描 AI / Crypto 热点并生成内容选题
+
 ## Pending Tasks
 P001 Priority: LOW
 设计新的 agent skills

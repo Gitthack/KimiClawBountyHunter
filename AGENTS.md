@@ -102,6 +102,19 @@ memory/yesterday
 更新 memory/YYYY-MM-DD.md
 定期将重要信息提炼到 MEMORY.md
 
+## Daily Creator Loop
+
+每日工作流程：
+```
+1. 扫描热点 (Signal Radar)
+   ↓
+2. 生成内容选题
+   ↓
+3. 识别工具或产品机会
+   ↓
+4. 更新 memory
+```
+
 ## Orchestrator Rules
 
 1. 快速判断任务类型
