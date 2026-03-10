@@ -12,3 +12,13 @@
 ## Response
 如果系统正常：
 HEARTBEAT_OK
+
+## Backup Check
+每天执行：
+./backup.sh
+
+如果 push 成功：
+BACKUP_OK
+
+如果 push 失败：
+BACKUP_FAILED
