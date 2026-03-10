@@ -126,19 +126,62 @@ def detect_format(data):
 
 
 def parse_slither_output(data):
-    """解析 Slither 输出"""
+    """解析 Slither 输出 - 支持真实 Slither JSON 结构"""
     findings = []
     
-    for result in data.get("results", []):
+    results = data.get("results", [])
+    print(f"   Found {len(results)} raw results from Slither")
+    
+    for result in results:
+        # 提取核心字段
+        check = result.get("check", "unknown")
+        description = result.get("description", "")
+        
+        # 提取标题（第一行或前100字符）
+        title = description.split("\n")[0][:100] if description else check
+        
+        # 提取文件路径
+        filename = result.get("filename", "")
+        # Slither 可能使用不同的字段名
+        if not filename:
+            filename = result.get("file", "")
+        if not filename:
+            filename = result.get("source_mapping", {}).get("filename", "unknown")
+        
+        # 提取行号
+        lines = result.get("lines", [])
+        if lines and isinstance(lines, list):
+            line = lines[0]
+        else:
+            line = result.get("line", 0)
+        
+        # 提取严重性
+        impact = result.get("impact", "informational")
+        severity = impact.lower()
+        
+        # 提取 Slither 置信度
+        slither_confidence = result.get("confidence", "Medium")
+        
+        # 提取额外信息
+        elements = result.get("elements", [])
+        function_name = ""
+        if elements and isinstance(elements, list):
+            for elem in elements:
+                if elem.get("type") == "function":
+                    function_name = elem.get("name", "")
+                    break
+        
         finding = {
             "scanner": "slither",
-            "check": result.get("check", "unknown"),
-            "title": result.get("description", "").split("\n")[0][:100],
-            "description": result.get("description", ""),
-            "file": result.get("filename", "unknown"),
-            "line": result.get("lines", [0])[0] if result.get("lines") else 0,
-            "severity": result.get("impact", "informational").lower(),
-            "confidence": "observation",
+            "check": check,
+            "title": title,
+            "description": description,
+            "file": filename,
+            "line": line,
+            "severity": severity,
+            "slither_confidence": slither_confidence,
+            "function": function_name,
+            "confidence": "observation",  # 我们的 triage 置信度，默认保守
             "raw": result
         }
         findings.append(finding)

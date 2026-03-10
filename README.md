@@ -425,6 +425,172 @@ echo "✅ 第二阶段真实测试完成！"
 - 检查逗号、引号、括号匹配
 - 查看 ingest_scan.py 给出的行号提示
 
+## 第三阶段：真实扫描（Slither）
+
+自动运行 Slither 扫描器，将真实扫描结果接入现有 triage 流程。
+
+### 准备工作
+
+```bash
+# 确保目录存在
+mkdir -p data/{incoming,repos,scans,triage}
+
+# 安装 Slither（若未安装）
+pip3 install slither-analyzer
+
+# 验证安装
+slither --version
+```
+
+**Slither 安装问题排查**：
+
+```bash
+# 如果 pip 安装失败，尝试 pipx（隔离环境）
+pip3 install pipx
+pipx install slither-analyzer
+
+# 如需 Solidity 编译器支持
+pip3 install solc-select
+solc-select install 0.8.19
+solc-select use 0.8.19
+```
+
+### Step 1: Clone 真实 Repo
+
+```bash
+# 选择目标（示例：一个真实的 DeFi 协议）
+PROJECT="example-protocol"
+REPO_URL="https://github.com/example/protocol"
+REPO_DIR="data/repos/$PROJECT"
+
+# 真实 clone
+python3 scripts/clone_repo.py \
+  --url $REPO_URL \
+  --dir $REPO_DIR \
+  --execute
+
+# 确认 clone 成功
+ls $REPO_DIR/contracts/
+```
+
+### Step 2: 运行 Slither 扫描
+
+```bash
+# 运行扫描（自动检查 Slither 是否安装）
+python3 scripts/run_scan.py \
+  --project $PROJECT \
+  --repo-dir $REPO_DIR
+
+# 若未安装 Slither，会显示详细安装指南
+
+# 扫描完成后，输出保存在：
+# data/incoming/{PROJECT}_slither.json
+```
+
+**扫描参数**：
+
+```bash
+# 自定义超时（默认 300 秒）
+python3 scripts/run_scan.py -p $PROJECT -r $REPO_DIR --timeout 600
+
+# 自定义输出路径
+python3 scripts/run_scan.py -p $PROJECT -r $REPO_DIR -o data/incoming/custom.json
+```
+
+### Step 3: 摄入扫描结果
+
+```bash
+# 自动检测 Slither 格式并标准化
+python3 scripts/ingest_scan.py \
+  --input data/incoming/${PROJECT}_slither.json \
+  --project $PROJECT \
+  --scanner slither
+
+# 输出：
+# - 解析的 finding 数量
+# - 按 check 分类统计
+# - 按 severity 分类统计
+# - 保存到：data/scans/{PROJECT}_scan_YYYYMMDD.json
+```
+
+**支持的 Slither 字段**：
+- `check`: 检测器名称（如 reentrancy-eth）
+- `description`: 详细描述
+- `filename`/`file`: 文件路径
+- `lines`/`line`: 行号
+- `impact`: 严重性（High/Medium/Low/Informational）
+- `confidence`: Slither 置信度
+- `elements`: 额外上下文（如 function name）
+
+### Step 4: Triage + Alert + Telegram
+
+```bash
+# 一键跑通后续流程
+python3 scripts/triage_findings.py --project $PROJECT && \
+python3 scripts/format_alert.py --project $PROJECT && \
+python3 scripts/send_telegram.py
+
+# 按提示输入 "yes" 确认发送
+```
+
+### 完整命令链（第三阶段）
+
+```bash
+# 配置
+PROJECT="my-target"
+REPO_URL="https://github.com/example/protocol"
+
+# 执行完整流程
+python3 scripts/clone_repo.py --url $REPO_URL --dir data/repos/$PROJECT --execute && \
+python3 scripts/run_scan.py --project $PROJECT --repo-dir data/repos/$PROJECT && \
+python3 scripts/ingest_scan.py --input data/incoming/${PROJECT}_slither.json --project $PROJECT && \
+python3 scripts/triage_findings.py --project $PROJECT && \
+python3 scripts/format_alert.py --project $PROJECT && \
+python3 scripts/send_telegram.py
+
+echo "✅ 第三阶段真实扫描完成！"
+```
+
+### 未安装 Slither 时的降级方案
+
+如果无法安装 Slither，使用手动导入：
+
+```bash
+# 1. 在外部运行扫描（如有其他机器支持 Slither）
+# slither . --json output.json
+
+# 2. 复制结果到 data/incoming/
+cp /path/to/external/scan.json data/incoming/my_scan.json
+
+# 3. 继续正常流程
+python3 scripts/ingest_scan.py --input data/incoming/my_scan.json --project my-project
+python3 scripts/triage_findings.py --project my-project
+# ... 后续步骤
+```
+
+### 常见报错说明
+
+**"Slither not found"**
+- 未安装 Slither
+- 解决方法：`pip3 install slither-analyzer`
+
+**"No contract found"**
+- Repo 中没有 Solidity 文件
+- 或文件不在 `contracts/` 目录
+- 解决方法：检查 repo 结构，确认是 Solidity 项目
+
+**"Compilation failed"**
+- Solidity 版本不匹配
+- 解决方法：安装 solc-select 并设置正确版本
+
+**"Timeout after 300 seconds"**
+- 项目太大或太复杂
+- 解决方法：增加 `--timeout 600` 参数
+
+**"Invalid JSON at line X"**
+- Slither 输出可能损坏
+- 解决方法：重新运行扫描，检查磁盘空间
+
 ## 快速开始
 
 ```bash

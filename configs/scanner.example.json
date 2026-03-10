@@ -2,25 +2,19 @@
   "scanners": [
     {
       "scanner_name": "slither",
-      "input_path": "data/scans/raw/slither_output.json",
-      "output_path": "data/scans/normalized/slither_normalized.json",
+      "command_template": "slither {repo_dir} --json {output_path} --filter-paths 'node_modules|lib|test|script|mock'",
+      "output_format": "json",
+      "output_path": "data/incoming/{project}_slither.json",
+      "input_path": "data/incoming/{project}_slither.json",
       "enabled": true,
-      "parse_mode": "json"
-    },
-    {
-      "scanner_name": "mythril",
-      "input_path": "data/scans/raw/mythril_output.json",
-      "output_path": "data/scans/normalized/mythril_normalized.json",
-      "enabled": false,
-      "parse_mode": "json"
-    },
-    {
-      "scanner_name": "4naly3er",
-      "input_path": "data/scans/raw/4naly3er_output.json",
-      "output_path": "data/scans/normalized/4naly3er_normalized.json",
-      "enabled": false,
-      "parse_mode": "json"
+      "supported_detectors": [
+        "reentrancy-eth", "reentrancy-no-eth", "reentrancy-benign",
+        "access-control", "unchecked-transfer", "unchecked-send",
+        "unchecked-lowlevel", "tx-origin", "delegatecall",
+        "arithmetic", "divide-before-multiply", "tautology",
+        "timestamp", "weak-prng", "locked-ether"
+      ]
     }
   ],
-  "_comment": "编辑此文件后保存为 scanner.json（去掉 .example）"
+  "_comment": "本阶段仅支持 Slither。编辑后保存为 scanner.json"
 }
