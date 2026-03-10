@@ -16,59 +16,124 @@
 - [x] 关键数字可复核
 - [x] 没有时间戳冲突
 
-### Signal Status
+## Verification Levels
 
-| Status | Description | Publish Permission |
-|--------|-------------|-------------------|
-| **VERIFIED_OPPORTUNITY** | 满足所有验证标准 | ✅ 可发布确定事实 |
-| **CANDIDATE_SIGNAL** | 有待验证的候选 | ⚠️ 需进一步验证 |
-| **UNVERIFIED_SIGNAL** | 无法验证或缺乏一手源 | ❌ 不得作为事实发布 |
-| **ANALYSIS_ONLY** | 仅适合分析，不适合作为事实 | ❌ 仅限观察性内容 |
-| **CONFLICTED_CLAIM** | 来源间存在矛盾 | ❌ 需人工调查 |
+### VERIFIED
+**必须同时满足：**
+- [x] 至少 2 个独立来源
+- [x] 至少 1 个官方或一手来源
+- [x] 关键数字可在官方源复核
+- [x] 日期时间戳一致
+- [x] 无明显冲突信息
+- [x] **每个来源必须提供真实可访问 URL**
+- [x] **URL 必须可访问（非搜索摘要）**
 
-## Output Fields
+**发布权限**: ✅ 允许生成 Thread / Repo Radar / 确定事实内容
 
-### Required Fields
+**注意**: 仅基于搜索摘要而无真实 URL 的信号自动降级为 PARTIALLY_VERIFIED
 
-**CLAIM**
-- 需要验证的具体事实陈述
+### PARTIALLY_VERIFIED
+**必须满足：**
+- [x] 至少 1 个可信来源
+- [x] 无明显冲突信息
+- [ ] 缺少一手源或无法完全复核数字
+
+**发布权限**: ⚠️ 允许生成 "观察性内容"，必须加免责声明
+
+### UNVERIFIED
+**情况：**
+- 仅有搜索结果或单一来源
+- 无法找到验证来源
+- 关键信息缺失
+
+**发布权限**: ❌ 仅记录为 CANDIDATE_SIGNAL，不允许发布
+
+### CONFLICTED
+**情况：**
+- 不同来源信息冲突
+- 数字无法对齐
+- 时间线矛盾
+
+**发布权限**: ❌ 需人工调查，不允许自动发布
+
+## Output Fields (Required)
+
+### CLAIM
+需要验证的具体事实陈述
 - 示例："OpenClaw 在 GitHub 上有 210,000 stars"
 
-**SIGNAL_SOURCE**
-- Fast signal 来源
-- 示例：X Search / Grok / Telegram
+### EVIDENCE_URL
+**每个证据必须提供完整可访问链接**
 
-**VERIFICATION_SOURCE**
-- 用于验证的来源
-- 示例：GitHub 官方页面 / 官方博客
+**要求**:
+- 必须是真实 URL，不是搜索摘要引用
+- 必须可直接访问
+- 必须包含协议 (https://)
 
-**PRIMARY_SOURCE_PRESENT**
-- 是否存在官方一手源
-- 布尔值：true / false
+**有效示例**:
+- `https://x.com/sama/status/1891234567890`
+- `https://github.com/openclaw/openclaw`
+- `https://techcrunch.com/2026/02/15/openclaw-creator-joins-openai`
+- `https://blog.openclaw.dev/future-announcement`
 
-**EVIDENCE_LINK**
-- 直接证据链接
-- 示例：https://github.com/openclaw/openclaw
+**无效示例**:
+- ❌ `据 TechCrunch 报道...` (无 URL)
+- ❌ `X 用户称...` (无 URL)
+- ❌ `搜索摘要显示...` (无真实来源)
+- ❌ `https://example.com/article` (无法访问/虚构)
 
-**EVIDENCE_TYPE**
-- 证据类型
-- 选项：GitHub / Official Blog / Official X / Docs / Website / Secondary Source
+**验证规则**:
+- 如果 EVIDENCE_URL 缺失或无效 → 降级为 PARTIALLY_VERIFIED
+- 如果无法访问 URL → 降级为 PARTIALLY_VERIFIED
+- 如果仅提供搜索摘要 → 降级为 PARTIALLY_VERIFIED
 
-**TIME_CHECK**
-- 日期验证结果
-- 选项：Consistent / Future Date / Conflicted / Unclear
+### EVIDENCE_TYPE
+证据类型
+- **GitHub**: GitHub 官方仓库/发布
+- **Official Blog**: 项目/公司官方博客
+- **Official X**: 官方 X/Twitter 账号
+- **Docs**: 官方文档
+- **Website**: 官方网站
+- **Secondary Source**: 第三方报道/分析
 
-**VERIFICATION_STATUS**
-- 验证状态
-- 选项：VERIFIED / UNVERIFIED / CONFLICTED
+### PRIMARY_SOURCE
+是否存在一手来源
+- **true**: 有直接官方来源（GitHub/官网/官方账号）
+- **false**: 仅有第三方报道
 
-**CONFIDENCE_SCORE**
-- 置信度评分 (0-100)
-- 基于验证强度
+### TIME_CHECK
+日期是否与当前时间一致
+- **Consistent**: 时间线合理
+- **Future Date**: 文章日期在未来（异常）
+- **Conflicted**: 不同来源时间冲突
+- **Unclear**: 时间信息不明确
+
+### VERIFICATION_STATUS
+验证状态
+- **VERIFIED**: 完全验证
+- **PARTIALLY_VERIFIED**: 部分验证
+- **UNVERIFIED**: 未验证
+- **CONFLICTED**: 来源冲突
 
 ## Auto-Downgrade Rules
 
-自动降级为 **UNVERIFIED_SIGNAL** 的情况：
+### 降级为 PARTIALLY_VERIFIED 的情况
+
+1. **无法获取真实可访问 URL**
+   - 仅有搜索摘要，无真实来源链接
+   - URL 无法访问或返回 404
+   - 仅引用 "据报道" 而无具体链接
+
+2. **缺少一手源但有多方报道**
+   - 多个可信媒体报道但无官方确认
+   - 行业分析师/专家观点
+   - 社区讨论热度高但官方未表态
+
+3. **数字无法完全复核**
+   - 声称数据但无法在官方源确认
+   - 统计口径不一致
+
+### 降级为 UNVERIFIED 的情况
 
 1. **只有搜索结果，没有一手源**
    - 仅有第三方博客/新闻，无官方 GitHub/官网确认
@@ -81,7 +146,14 @@
    - 声称"210K stars"但 GitHub 实际显示 50K
    - 融资额、用户数等关键数字无官方确认
 
-4. **不同来源相互冲突**
+4. **无法找到验证来源**
+   - 搜索无结果
+   - 链接失效
+   - 原始内容已删除
+
+### 降级为 CONFLICTED 的情况
+
+1. **不同来源相互冲突**
    - 来源 A 说"创始人加入 OpenAI"
    - 来源 B 说"创始人否认加入 OpenAI"
 
@@ -98,19 +170,43 @@ Result: CONFLICTED_CLAIM → 需人工调查
 
 ## Publishing Rules
 
-### VERIFIED Status
-- ✅ 允许生成可发布内容
-- ✅ 可作为确定事实陈述
-- ✅ 适合深度分析和推荐
+### VERIFIED Status (Full Publish)
+**必须满足**:
+- ✅ VERIFICATION_STATUS == VERIFIED
+- ✅ PRIMARY_SOURCE == true
+- ✅ TIME_CHECK == Consistent
+- ✅ **EVIDENCE_URL 存在且可访问**
+- ✅ Key numbers confirmed from primary source
+- ✅ No conflicting claims
 
-### UNVERIFIED / CONFLICTED Status
-- ❌ 不得写成确定事实
-- ⚠️ 只允许生成"观察性内容"
+**权限**: 允许生成可发布内容，可作为确定事实陈述
+
+### PARTIALLY_VERIFIED Status (Analysis Only)
+**情况**:
+- ⚠️ VERIFICATION_STATUS == PARTIALLY_VERIFIED
+- ⚠️ EVIDENCE_URL 缺失或无法访问
+- ⚠️ 仅有搜索摘要或多方报道但无官方确认
+
+**权限**:
+- ⚠️ 允许生成 "观察性内容"
 - ⚠️ 必须加免责声明：
   - "据报道称..."
   - "尚未完全验证..."
   - "社区流传..."
   - "需进一步确认..."
+- ❌ 不得作为确定事实陈述
+
+### UNVERIFIED / CONFLICTED Status (No Publish)
+**情况**:
+- ❌ VERIFICATION_STATUS == UNVERIFIED
+- ❌ VERIFICATION_STATUS == CONFLICTED
+- ❌ 无任何有效来源
+- ❌ 来源间存在矛盾
+
+**权限**:
+- ❌ 不允许发布
+- ❌ 仅记录为 CANDIDATE_SIGNAL
+- ❌ 需人工调查后重新评估
 
 ## Verification Workflow
 
@@ -185,10 +281,23 @@ Notes: 媒体报道与创始人声明矛盾，需人工核实
 
 ### Before Publishing
 - [ ] VERIFICATION_STATUS == VERIFIED
-- [ ] PRIMARY_SOURCE_PRESENT == true
+- [ ] PRIMARY_SOURCE == true
 - [ ] TIME_CHECK == Consistent
+- [ ] **EVIDENCE_URL 存在且可访问**
+- [ ] **至少 2 个独立来源提供真实 URL**
 - [ ] Key numbers confirmed from primary source
 - [ ] No conflicting claims
+
+### Verification Checklist
+| 检查项 | 要求 | 状态 |
+|--------|------|------|
+| 来源数量 | ≥2 独立来源 | ☐ |
+| 官方来源 | ≥1 官方/一手源 | ☐ |
+| URL 完整性 | 所有来源提供真实 URL | ☐ |
+| URL 可访问 | 链接可直接访问 | ☐ |
+| 时间一致性 | 无未来日期/冲突 | ☐ |
+| 数字可复核 | 关键数据可验证 | ☐ |
+| 无冲突 | 各来源信息一致 | ☐ |
 
 ### If UNVERIFIED
 - [ ] Content marked as "Rumor/Analysis"
@@ -196,9 +305,43 @@ Notes: 媒体报道与创始人声明矛盾，需人工核实
 - [ ] Not promoted as fact
 - [ ] Flagged for re-verification
 
-## Success Metrics
+## Source Fetch Layer
 
-- Verification accuracy rate
-- False claim prevention rate
-- Time to verify new signals
-- User trust score
+### Purpose
+确保所有验证基于**真实可访问来源**，而非搜索摘要。
+
+### Rule
+**搜索摘要 ≠ 证据**
+
+搜索工具返回的摘要仅用于**信号发现**，不能作为验证依据。
+真实验证必须基于**直接访问来源**获取的原始内容。
+
+### Workflow
+```
+Signal Discovery (Search)
+    ↓
+Source Identification
+    ↓
+Direct URL Fetch (Source Fetch Layer)
+    ↓
+Content Verification
+    ↓
+Truth Verification
+```
+
+### Evidence Requirements
+
+| 来源类型 | 必须提供 | 示例 |
+|----------|----------|------|
+| X/Twitter | 推文链接 | https://x.com/sama/status/123... |
+| GitHub | 仓库/Release 链接 | https://github.com/org/repo |
+| 官方博客 | 文章链接 | https://blog.company.com/post |
+| 新闻报道 | 原文链接 | https://techcrunch.com/... |
+| 文档 | 文档页面 | https://docs.project.com/... |
+
+### Invalid Sources
+❌ 搜索摘要引用
+❌ "据报道" 无链接
+❌ 无法访问的链接
+❌ 社交媒体截图（无原帖链接）
+❌ 论坛帖子（无 permalink）
