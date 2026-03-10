@@ -28,6 +28,9 @@ T010 Priority: HIGH
 T012 Priority: HIGH
 运行 Creator Radar v2（持续监控 AI/Crypto/GitHub 生态）
 
+T013 Priority: HIGH
+运行 Creator Radar v3（直接生成可发布内容素材）
+
 ## Pending Tasks
 P001 Priority: LOW
 设计新的 agent skills

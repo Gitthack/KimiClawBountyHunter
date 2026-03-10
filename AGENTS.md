@@ -27,6 +27,25 @@ SIGNAL_RADAR → RESEARCH → CONTENT_ENGINE → BUILDER_ENGINE → MONETIZATION
    热点发现     深度研究      内容生成         产品开发        变现分析
 ```
 
+## Creator Radar Pipeline v3
+
+```
+Radar Scan → Signal Verification → Signal Scoring → Content Generation → Creator Radar Report v3
+     ↓              ↓                    ↓                  ↓                      ↓
+  扫描信号      验证真实性         多维度评分      生成可发布内容          输出日报
+                                                                  
+Signal Scoring:
+- TECH_IMPACT: 技术影响力 (40%)
+- CONTENT_POTENTIAL: 内容传播潜力 (35%)
+- BUILDER_OPPORTUNITY: 开发者机会 (25%)
+
+Content Generation:
+- CONTENT_FORMAT: ACCOUNT_A_THREAD / ACCOUNT_A_POST / ACCOUNT_B_REPO / ACCOUNT_B_TOOL
+- THREAD_HOOK: 自动生成 hook
+- THREAD_STRUCTURE: Context → Insight → Impact → Takeaway
+- BUILDER_IDEA: 小工具想法
+```
+
 ## Boot Sequence
 启动时读取：
 SOUL.md
@@ -112,17 +131,34 @@ memory/yesterday
 
 每日工作流程：
 ```
-1. 扫描热点 (Signal Radar)
+1. 扫描热点 (Signal Radar v3)
    ↓
-2. 生成内容选题 (Creator Radar)
+2. 验证信号 (Verification Sources)
    ↓
-   ├── ACCOUNT_A: 深度 Thread
-   └── ACCOUNT_B: Repo 清单
+3. 信号评分 (Signal Scoring)
    ↓
-3. 识别工具或产品机会
+4. 生成内容 (自动输出可发布素材)
    ↓
-4. 更新 memory
+   ├── ACCOUNT_A: 深度 Thread + Hook + Structure
+   └── ACCOUNT_B: Repo 清单 + Builder Idea
+   ↓
+5. 更新 memory
 ```
+
+## Creator Radar Output v3
+
+| 字段 | 说明 | 示例 |
+|------|------|------|
+| HOT_SIGNAL | 信号摘要 | OpenAI GPT-5 Pro API 发布 |
+| SIGNAL_SOURCE | Fast signal 来源 | Grok X Search |
+| VERIFICATION_SOURCE | 验证来源 | GitHub + 官方文档 |
+| CONFIDENCE_SCORE | 置信度 | 85/100 |
+| SIGNAL_STATUS | 信号状态 | VERIFIED_OPPORTUNITY |
+| SIGNAL_SCORE | 三维评分 | TECH: 90, CONTENT: 85, BUILDER: 75 |
+| CONTENT_FORMAT | 内容格式 | ACCOUNT_A_THREAD |
+| THREAD_HOOK | Thread 开头句 | "GPT-5 Pro 不是升级，是降维打击..." |
+| THREAD_STRUCTURE | 内容结构 | Context → Insight → Impact → Takeaway |
+| BUILDER_IDEA | 工具想法 | GPT-5 Pro 性能测试工具 |
 
 ## Creator Radar Flow
 
