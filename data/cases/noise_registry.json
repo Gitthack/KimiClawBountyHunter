@@ -1,5 +1,17 @@
 {
-  "entries": [],
+  "entries": [
+    {
+      "project": "test-protocol",
+      "title": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):",
+      "file": "contracts/Bridge.sol",
+      "check": "access-control",
+      "location": "contracts/Bridge.sol:128",
+      "notes": "[2026-03-10 23:17] OZ SafeMath handles this",
+      "first_marked_at": "2026-03-10T23:17:40.324501",
+      "updated_at": "2026-03-10T23:17:40.324504",
+      "count": 1
+    }
+  ],
   "metadata": {
     "created_at": "2026-03-10T00:00:00Z",
     "updated_at": "2026-03-10T00:00:00Z",
@@ -7,15 +19,16 @@
   },
   "schema": {
     "entry": {
-      "project": "项目名称",
-      "title": "finding 标题",
-      "file": "文件路径",
-      "check": "检测器名称",
-      "location": "位置（file:line）",
-      "notes": "人工判断说明",
-      "first_marked_at": "首次标记时间",
-      "updated_at": "最后更新时间",
-      "count": "被标记次数（多次确认更可信）"
+      "project": "\u9879\u76ee\u540d\u79f0",
+      "title": "finding \u6807\u9898",
+      "file": "\u6587\u4ef6\u8def\u5f84",
+      "check": "\u68c0\u6d4b\u5668\u540d\u79f0",
+      "location": "\u4f4d\u7f6e\uff08file:line\uff09",
+      "notes": "\u4eba\u5de5\u5224\u65ad\u8bf4\u660e",
+      "first_marked_at": "\u9996\u6b21\u6807\u8bb0\u65f6\u95f4",
+      "updated_at": "\u6700\u540e\u66f4\u65b0\u65f6\u95f4",
+      "count": "\u88ab\u6807\u8bb0\u6b21\u6570\uff08\u591a\u6b21\u786e\u8ba4\u66f4\u53ef\u4fe1\uff09"
     }
-  }
+  },
+  "updated_at": "2026-03-10T23:17:40.324506"
 }

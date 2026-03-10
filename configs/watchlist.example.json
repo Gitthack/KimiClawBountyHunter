@@ -1,0 +1,50 @@
+{
+  "watchlist": [
+    {
+      "project": "openzeppelin-contracts",
+      "repo_url": "https://github.com/OpenZeppelin/openzeppelin-contracts",
+      "source": "manual",
+      "protocol_type": "library",
+      "priority": "medium",
+      "enabled": true,
+      "notes": "Widely used, high impact if vuln found"
+    },
+    {
+      "project": "example-lending-protocol",
+      "repo_url": "https://github.com/example/lending-protocol",
+      "source": "immunefi",
+      "protocol_type": "lending",
+      "priority": "high",
+      "enabled": true,
+      "notes": "Active bounty, new release v2.0"
+    },
+    {
+      "project": "example-bridge",
+      "repo_url": "https://github.com/example/bridge",
+      "source": "code4rena",
+      "protocol_type": "bridge",
+      "priority": "high",
+      "enabled": true,
+      "notes": "High TVL, critical infrastructure"
+    },
+    {
+      "project": "example-dex",
+      "repo_url": "https://github.com/example/dex",
+      "source": "sherlock",
+      "protocol_type": "dex",
+      "priority": "medium",
+      "enabled": true,
+      "notes": "Contest ended, monitoring for updates"
+    },
+    {
+      "project": "example-governance",
+      "repo_url": "https://github.com/example/governance",
+      "source": "manual",
+      "protocol_type": "governance",
+      "priority": "low",
+      "enabled": false,
+      "notes": "Paused, enable when v2 launches"
+    }
+  ],
+  "_comment": "编辑后保存为 watchlist.json（去掉 .example）"
+}

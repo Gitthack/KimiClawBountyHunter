@@ -815,6 +815,227 @@ cat data/cases/noise_registry.json
 # 直接编辑文件，删除对应 entry
 ```
 
+## 第五阶段：目标队列（Watchlist + Target Queue）
+
+管理一组值得持续扫描的公开 repo 目标，按优先级输出待处理队列。
+
+### Watchlist 结构
+
+维护需要持续关注的目标列表：
+
+```bash
+# 复制示例配置
+cp configs/watchlist.example.json configs/watchlist.json
+
+# 编辑配置
+nano configs/watchlist.json
+```
+
+**字段说明**：
+
+```json
+{
+  "project": "协议名称（唯一标识）",
+  "repo_url": "GitHub 仓库地址",
+  "source": "来源（manual/immunefi/code4rena/sherlock）",
+  "protocol_type": "协议类型（lending/dex/bridge/governance/library）",
+  "priority": "优先级（high/medium/low）",
+  "enabled": "是否启用（true/false）",
+  "notes": "备注信息"
+}
+```
+
+**示例配置**：
+
+```json
+{
+  "watchlist": [
+    {
+      "project": "openzeppelin-contracts",
+      "repo_url": "https://github.com/OpenZeppelin/openzeppelin-contracts",
+      "source": "manual",
+      "protocol_type": "library",
+      "priority": "medium",
+      "enabled": true,
+      "notes": "Widely used, high impact if vuln found"
+    },
+    {
+      "project": "example-lending-protocol",
+      "repo_url": "https://github.com/example/lending-protocol",
+      "source": "immunefi",
+      "protocol_type": "lending",
+      "priority": "high",
+      "enabled": true,
+      "notes": "Active bounty, new release v2.0"
+    }
+  ]
+}
+```
+
+### Step 1: 生成 Target Queue
+
+从 watchlist 和 sources 生成排序后的目标队列：
+
+```bash
+python3 scripts/fetch_targets.py
+
+# 输出：
+# - data/incoming/targets_queue_YYYYMMDD.json
+# - 按优先级排序（high -> medium -> low）
+# - 按协议类型分组统计
+# - 按来源分组统计
+```
+
+**Queue 结构**：
+
+```json
+{
+  "generated_at": "2026-03-10T10:00:00Z",
+  "total_targets": 10,
+  "stats": {
+    "by_protocol_type": {
+      "lending": 3,
+      "dex": 2,
+      "bridge": 2
+    },
+    "by_source": {
+      "manual": 5,
+      "immunefi": 3,
+      "code4rena": 2
+    }
+  },
+  "targets": [
+    {
+      "target_id": "WL-EXAMPLE-LENDING-20260310",
+      "type": "watchlist",
+      "project": "example-lending-protocol",
+      "repo_url": "https://github.com/example/lending-protocol",
+      "priority": "high",
+      "protocol_type": "lending",
+      "source_name": "immunefi",
+      "status": "ready"
+    }
+  ]
+}
+```
+
+### Step 2: 获取下一个目标
+
+从 queue 中选取最高优先级的目标：
+
+```bash
+# 获取第一个（最高优先级）
+python3 scripts/next_target.py
+
+# 获取第二个
+python3 scripts/next_target.py --index 1
+
+# 按协议类型过滤
+python3 scripts/next_target.py --protocol-type lending
+
+# 按来源过滤
+python3 scripts/next_target.py --source manual
+
+# 组合过滤
+python3 scripts/next_target.py --protocol-type dex --source immunefi
+```
+
+**输出示例**：
+
+```
+🎯 Next Target
+============================================================
+   Queue Index: #0
+   Target ID: WL-EXAMPLE-LENDING-20260310
+   Project: example-lending-protocol
+   Priority: HIGH
+   Protocol Type: lending
+   Source: immunefi
+   Type: watchlist
+
+   Repo URL: https://github.com/example/lending-protocol
+
+   Status: ready
+   Notes: Active bounty, new release v2.0
+============================================================
+
+📌 Suggested next steps:
+
+   # Clone the repo:
+   python3 scripts/clone_repo.py --url https://github.com/example/lending-protocol --dir data/repos/example-lending-protocol --execute
+
+   # Run Slither scan:
+   python3 scripts/run_scan.py --project example-lending-protocol --repo-dir data/repos/example-lending-protocol
+```
+
+### 优先级排序规则
+
+Queue 按以下顺序排序：
+
+| Priority | Value | Order |
+|----------|-------|-------|
+| critical | 4 | 最高 |
+| high | 3 | 第二 |
+| medium | 2 | 第三 |
+| low | 1 | 最低 |
+
+同优先级按添加顺序排列。
+
+### 推荐的日常使用顺序
+
+```bash
+# 1. 更新 watchlist（添加新项目、调整优先级）
+nano configs/watchlist.json
+
+# 2. 生成最新队列
+python3 scripts/fetch_targets.py
+
+# 3. 获取下一个目标
+python3 scripts/next_target.py
+
+# 4. 执行完整流程
+PROJECT="example-lending-protocol"
+REPO="https://github.com/example/lending-protocol"
+
+python3 scripts/clone_repo.py --url $REPO --dir data/repos/$PROJECT --execute
+python3 scripts/run_scan.py --project $PROJECT --repo-dir data/repos/$PROJECT
+python3 scripts/ingest_scan.py --input data/incoming/${PROJECT}_slither.json --project $PROJECT
+python3 scripts/triage_findings.py --project $PROJECT
+python3 scripts/format_alert.py --project $PROJECT
+python3 scripts/send_telegram.py
+
+# 5. 标记完成（如需）
+# 人工复查后更新 case 状态
+python3 scripts/update_case.py --project $PROJECT --case-id CASE-XXX --status closed
+
+# 6. 继续下一个目标
+python3 scripts/next_target.py --index 1
+```
+
+### 批量处理多个目标
+
+```bash
+# 获取前 3 个目标并处理
+for i in 0 1 2; do
+  echo "Processing target #$i..."
+  python3 scripts/next_target.py --index $i
+  # 手动执行后续步骤...
+done
+```
+
+### Queue 维护
+
+```bash
+# 查看当前 queue
+cat data/incoming/targets_queue_*.json | jq '.stats'
+
+# 查看特定协议类型的目标
+cat data/incoming/targets_queue_*.json | jq '.targets[] | select(.protocol_type == "lending")'
+
+# 清理旧 queue（保留最近 7 天）
+find data/incoming -name "targets_queue_*.json" -mtime +7 -delete
+```
+
 ## 快速开始
 
 ```bash

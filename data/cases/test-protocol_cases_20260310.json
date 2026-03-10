@@ -1,0 +1,143 @@
+{
+  "project": "test-protocol",
+  "generated_at": "2026-03-10T23:17:46.056558",
+  "stats": {
+    "total_cases": 3,
+    "deprioritized": 1,
+    "open": 3,
+    "false_positive": 0,
+    "needs_review": 0,
+    "monitoring": 0,
+    "closed": 0
+  },
+  "cases": [
+    {
+      "case_id": "CASE-TEST-PROTOCOL-20260310-001-1922",
+      "project": "test-protocol",
+      "rank": 1,
+      "title": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):",
+      "location": "contracts/Vault.sol:45",
+      "file": "contracts/Vault.sol",
+      "line": 45,
+      "check": "reentrancy-eth",
+      "reason": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):\nExternal call to msg.sender with value before state update.\nNo ReentrancyGuard modifier fo...",
+      "next_step": "\u4f18\u5148\u590d\u67e5\uff08\u660e\u663e\u53ef\u7591\uff09",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
+      "confidence": "needs_review",
+      "severity": "High",
+      "status": "open",
+      "score": 1080,
+      "created_at": "2026-03-10T23:17:46.056110",
+      "updated_at": "2026-03-10T23:17:46.056116",
+      "notes": "",
+      "raw_finding": {
+        "scanner": "slither",
+        "check": "reentrancy-eth",
+        "title": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):",
+        "description": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):\nExternal call to msg.sender with value before state update.\nNo ReentrancyGuard modifier found.",
+        "file": "contracts/Vault.sol",
+        "line": 45,
+        "severity": "High",
+        "confidence": "observation",
+        "raw": {
+          "check": "reentrancy-eth",
+          "description": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):\nExternal call to msg.sender with value before state update.\nNo ReentrancyGuard modifier found.",
+          "filename": "contracts/Vault.sol",
+          "lines": [
+            45,
+            52
+          ],
+          "impact": "High",
+          "confidence": "High"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-TEST-PROTOCOL-20260310-002-0151",
+      "project": "test-protocol",
+      "rank": 2,
+      "title": "Reentrancy in Lending.borrow() (contracts/Lending.sol#234-240):",
+      "location": "contracts/Lending.sol:234",
+      "file": "contracts/Lending.sol",
+      "line": 234,
+      "check": "reentrancy-eth",
+      "reason": "Reentrancy in Lending.borrow() (contracts/Lending.sol#234-240):\nExternal call before state update.",
+      "next_step": "\u4f18\u5148\u590d\u67e5\uff08\u660e\u663e\u53ef\u7591\uff09",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
+      "confidence": "needs_review",
+      "severity": "High",
+      "status": "open",
+      "score": 1050,
+      "created_at": "2026-03-10T23:17:46.056138",
+      "updated_at": "2026-03-10T23:17:46.056139",
+      "notes": "",
+      "raw_finding": {
+        "scanner": "slither",
+        "check": "reentrancy-eth",
+        "title": "Reentrancy in Lending.borrow() (contracts/Lending.sol#234-240):",
+        "description": "Reentrancy in Lending.borrow() (contracts/Lending.sol#234-240):\nExternal call before state update.",
+        "file": "contracts/Lending.sol",
+        "line": 234,
+        "severity": "High",
+        "confidence": "observation",
+        "raw": {
+          "check": "reentrancy-eth",
+          "description": "Reentrancy in Lending.borrow() (contracts/Lending.sol#234-240):\nExternal call before state update.",
+          "filename": "contracts/Lending.sol",
+          "lines": [
+            234,
+            240
+          ],
+          "impact": "High",
+          "confidence": "High"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-TEST-PROTOCOL-20260310-003-08bb",
+      "project": "test-protocol",
+      "rank": 3,
+      "title": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):",
+      "location": "contracts/Bridge.sol:128",
+      "file": "contracts/Bridge.sol",
+      "line": 128,
+      "check": "access-control",
+      "reason": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):\nFunction can be called by any address. No onlyOwner or role check found.",
+      "next_step": "\u4f18\u5148\u590d\u67e5\uff08\u660e\u663e\u53ef\u7591\uff09",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
+      "confidence": "needs_review",
+      "severity": "High",
+      "status": "open",
+      "score": 580,
+      "created_at": "2026-03-10T23:17:46.056156",
+      "updated_at": "2026-03-10T23:17:46.056157",
+      "notes": "",
+      "raw_finding": {
+        "scanner": "slither",
+        "check": "access-control",
+        "title": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):",
+        "description": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):\nFunction can be called by any address. No onlyOwner or role check found.",
+        "file": "contracts/Bridge.sol",
+        "line": 128,
+        "severity": "High",
+        "confidence": "observation",
+        "raw": {
+          "check": "access-control",
+          "description": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):\nFunction can be called by any address. No onlyOwner or role check found.",
+          "filename": "contracts/Bridge.sol",
+          "lines": [
+            128
+          ],
+          "impact": "High",
+          "confidence": "High"
+        }
+      },
+      "deprioritized": true,
+      "deprioritize_reason": {
+        "reason": "Known false positive from noise registry",
+        "first_marked": "2026-03-10T23:17:40.324501",
+        "count": 1
+      }
+    }
+  ]
+}

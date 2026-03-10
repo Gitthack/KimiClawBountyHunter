@@ -1,6 +1,6 @@
 {
   "project": "test-protocol",
-  "generated_at": "2026-03-10T22:36:04.015261",
+  "generated_at": "2026-03-10T23:17:46.056226",
   "stats": {
     "total_raw": 6,
     "after_noise_filter": 4,
@@ -11,40 +11,34 @@
   },
   "triage_items": [
     {
+      "case_id": "CASE-TEST-PROTOCOL-20260310-001-1922",
       "rank": 1,
       "title": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):",
       "location": "contracts/Vault.sol:45",
-      "reason": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):\nExternal call to msg.sender with value before state update.\nNo ReentrancyGuard modifier fo...",
-      "next_step": "\u4f18\u5148\u590d\u67e5\uff08\u660e\u663e\u53ef\u7591\uff09",
-      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
       "confidence": "needs_review",
       "severity": "High",
-      "check": "reentrancy-eth",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
       "score": 1080
     },
     {
+      "case_id": "CASE-TEST-PROTOCOL-20260310-002-0151",
       "rank": 2,
-      "title": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):",
-      "location": "contracts/Bridge.sol:128",
-      "reason": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):\nFunction can be called by any address. No onlyOwner or role check found.",
-      "next_step": "\u4f18\u5148\u590d\u67e5\uff08\u660e\u663e\u53ef\u7591\uff09",
-      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
-      "confidence": "needs_review",
-      "severity": "High",
-      "check": "access-control",
-      "score": 1080
-    },
-    {
-      "rank": 3,
       "title": "Reentrancy in Lending.borrow() (contracts/Lending.sol#234-240):",
       "location": "contracts/Lending.sol:234",
-      "reason": "Reentrancy in Lending.borrow() (contracts/Lending.sol#234-240):\nExternal call before state update.",
-      "next_step": "\u4f18\u5148\u590d\u67e5\uff08\u660e\u663e\u53ef\u7591\uff09",
-      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
       "confidence": "needs_review",
       "severity": "High",
-      "check": "reentrancy-eth",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
       "score": 1050
+    },
+    {
+      "case_id": "CASE-TEST-PROTOCOL-20260310-003-08bb",
+      "rank": 3,
+      "title": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):",
+      "location": "contracts/Bridge.sol:128",
+      "confidence": "needs_review",
+      "severity": "High",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
+      "score": 580
     }
   ]
 }
