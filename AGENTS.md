@@ -54,6 +54,7 @@ memory/yesterday
 | 任务类型 | 目标 Agent | 判断关键词 |
 |----------|-----------|-----------|
 | 热点/趋势 | SIGNAL_RADAR | 热点、趋势、X trending、新工具 |
+| 双账号内容 | CREATOR_RADAR | Creator Radar、ACCOUNT_A、ACCOUNT_B |
 | 项目研究 | RESEARCH | 研究、分析、项目、白皮书、技术文档 |
 | 内容创作 | CONTENT_ENGINE | thread、长文、解读、内容生成 |
 | 工具/产品 | BUILDER_ENGINE | 工具、产品、MVP、自动化脚本 |
@@ -66,6 +67,7 @@ memory/yesterday
 
 如果任务涉及：
 - 热点 / 趋势 → SIGNAL_RADAR
+- 双账号内容 → CREATOR_RADAR
 - 项目研究 → RESEARCH
 - 内容生成 → CONTENT_ENGINE
 - 工具 idea → BUILDER_ENGINE
@@ -112,12 +114,28 @@ memory/yesterday
 ```
 1. 扫描热点 (Signal Radar)
    ↓
-2. 生成内容选题
+2. 生成内容选题 (Creator Radar)
+   ↓
+   ├── ACCOUNT_A: 深度 Thread
+   └── ACCOUNT_B: Repo 清单
    ↓
 3. 识别工具或产品机会
    ↓
 4. 更新 memory
 ```
+
+## Creator Radar Flow
+
+```
+Signal Scan → Topic Filtering → Content Generation → Creator Radar Report
+     ↓              ↓                  ↓                      ↓
+  扫描信号      按账号定位筛选      生成内容候选            输出日报
+```
+
+| 账号 | 定位 | 输出 |
+|------|------|------|
+| ACCOUNT_A | AI + Crypto Builder | 1-2 个深度 Thread |
+| ACCOUNT_B | AI & GitHub Radar | 3-5 个 Repo/工具 |
 
 ## Orchestrator Rules
 

@@ -22,6 +22,9 @@ T006 Priority: HIGH
 T007 Priority: HIGH
 从每日热点中识别潜在产品或变现机会
 
+T010 Priority: HIGH
+每日运行 Creator Radar（生成 ACCOUNT_A 和 ACCOUNT_B 内容）
+
 ## Pending Tasks
 P001 Priority: LOW
 设计新的 agent skills
