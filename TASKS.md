@@ -25,6 +25,9 @@ T007 Priority: HIGH
 T010 Priority: HIGH
 每日运行 Creator Radar（生成 ACCOUNT_A 和 ACCOUNT_B 内容）
 
+T012 Priority: HIGH
+运行 Creator Radar v2（持续监控 AI/Crypto/GitHub 生态）
+
 ## Pending Tasks
 P001 Priority: LOW
 设计新的 agent skills
