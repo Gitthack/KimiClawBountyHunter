@@ -34,6 +34,9 @@ T013 Priority: HIGH
 T014 Priority: HIGH
 运行 Creator Radar v4（扩大信号来源，稳定每日内容生成）
 
+T020 Priority: MEDIUM
+运行 Builder Engine（将 Radar 信号转化为产品机会）
+
 ## Pending Tasks
 P001 Priority: LOW
 设计新的 agent skills

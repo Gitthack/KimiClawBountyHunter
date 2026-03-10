@@ -27,12 +27,12 @@ SIGNAL_RADAR → RESEARCH → CONTENT_ENGINE → BUILDER_ENGINE → MONETIZATION
    热点发现     深度研究      内容生成         产品开发        变现分析
 ```
 
-## Creator Radar Pipeline v3
+## Creator Radar Pipeline v4 (with Builder Engine)
 
 ```
-Radar Scan → Signal Verification → Signal Scoring → Content Generation → Creator Radar Report v3
-     ↓              ↓                    ↓                  ↓                      ↓
-  扫描信号      验证真实性         多维度评分      生成可发布内容          输出日报
+Radar Scan → Signal Verification → Signal Scoring → Content Generation → Builder Engine → Product Opportunity
+     ↓              ↓                    ↓                  ↓                ↓              ↓
+  扫描信号      验证真实性         多维度评分      生成可发布内容      产品机会      变现分析
                                                                   
 Signal Scoring:
 - TECH_IMPACT: 技术影响力 (40%)
@@ -43,7 +43,16 @@ Content Generation:
 - CONTENT_FORMAT: ACCOUNT_A_THREAD / ACCOUNT_A_POST / ACCOUNT_B_REPO / ACCOUNT_B_TOOL
 - THREAD_HOOK: 自动生成 hook
 - THREAD_STRUCTURE: Context → Insight → Impact → Takeaway
-- BUILDER_IDEA: 小工具想法
+
+Builder Engine (when SIGNAL_SCORE >= 200):
+- PRODUCT_NAME: 产品名称
+- PROBLEM: 解决的问题
+- SOLUTION: 解决方案
+- MVP: 最小可行产品
+- TECH_STACK: 技术栈
+- TIME_TO_BUILD: 开发时间
+- TARGET_USERS: 目标用户
+- MONETIZATION: 变现方式
 ```
 
 ## Boot Sequence
