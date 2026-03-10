@@ -43,6 +43,9 @@ T030 Priority: HIGH
 T040 Priority: MEDIUM
 运行 Creator Dashboard（生成 Telegram 每日看板）
 
+T050 Priority: MEDIUM
+运行 Telegram Command System（支持 /radar /trend /dashboard /builder /repos）
+
 ## Pending Tasks
 P001 Priority: LOW
 设计新的 agent skills

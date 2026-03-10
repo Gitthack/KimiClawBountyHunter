@@ -95,6 +95,7 @@ memory/yesterday
 |----------|-----------|-----------|
 | 热点/趋势 | SIGNAL_RADAR | 热点、趋势、X trending、新工具 |
 | 双账号内容 | CREATOR_RADAR | Creator Radar、ACCOUNT_A、ACCOUNT_B |
+| Telegram 命令 | TELEGRAM_COMMANDS | /radar, /trend, /dashboard, /builder, /repos |
 | 项目研究 | RESEARCH | 研究、分析、项目、白皮书、技术文档 |
 | 内容创作 | CONTENT_ENGINE | thread、长文、解读、内容生成 |
 | 工具/产品 | BUILDER_ENGINE | 工具、产品、MVP、自动化脚本 |
@@ -102,6 +103,31 @@ memory/yesterday
 | 代码开发 | Coding Agent | 代码、开发、bug、重构、API、脚本 |
 | 交易策略 | Trading Agent | 交易、策略、回测、指标、市场、链上 |
 | 其他/混合 | Orchestrator | 发财直接处理 |
+
+## Telegram Command Routing
+
+```
+Telegram Command
+    ↓
+Command Parser
+    ↓
+   ┌──────────┬──────────┬──────────┬──────────┐
+   │          │          │          │          │
+/radar     /trend   /dashboard /builder   /repos
+   │          │          │          │          │
+   ▼          ▼          ▼          ▼          ▼
+Creator   Trend     Creator   Builder    Repo
+Radar     Analytics Dashboard Engine     Radar
+```
+
+| Command | 触发模块 | 输出 |
+|---------|----------|------|
+| /radar | Creator Radar | TOP_SIGNALS, THREADS, REPOS |
+| /trend | Trend Analytics | TREND_VELOCITY, CATEGORY |
+| /dashboard | Creator Dashboard | 完整看板 |
+| /builder | Builder Engine | 产品机会 |
+| /repos | Repo Radar | GitHub 项目 |
+| /help | Help System | 命令列表 |
 
 ## Task Routing
 
