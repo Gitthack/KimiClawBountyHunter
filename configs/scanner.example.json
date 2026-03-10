@@ -1,0 +1,26 @@
+{
+  "scanners": [
+    {
+      "scanner_name": "slither",
+      "input_path": "data/scans/raw/slither_output.json",
+      "output_path": "data/scans/normalized/slither_normalized.json",
+      "enabled": true,
+      "parse_mode": "json"
+    },
+    {
+      "scanner_name": "mythril",
+      "input_path": "data/scans/raw/mythril_output.json",
+      "output_path": "data/scans/normalized/mythril_normalized.json",
+      "enabled": false,
+      "parse_mode": "json"
+    },
+    {
+      "scanner_name": "4naly3er",
+      "input_path": "data/scans/raw/4naly3er_output.json",
+      "output_path": "data/scans/normalized/4naly3er_normalized.json",
+      "enabled": false,
+      "parse_mode": "json"
+    }
+  ],
+  "_comment": "编辑此文件后保存为 scanner.json（去掉 .example）"
+}

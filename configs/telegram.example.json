@@ -1,0 +1,14 @@
+{
+  "telegram": {
+    "bot_token": "YOUR_BOT_TOKEN_HERE",
+    "chat_id": "YOUR_CHAT_ID_HERE",
+    "enabled": false,
+    "send_mode": "batch",
+    "quiet_hours": {
+      "start": "23:00",
+      "end": "09:00",
+      "timezone": "Asia/Shanghai"
+    }
+  },
+  "_comment": "1. 从 @BotFather 获取 bot_token\n2. 从 @userinfobot 获取 chat_id\n3. 编辑后保存为 telegram.json（去掉 .example）\n4. 将 enabled 设为 true"
+}

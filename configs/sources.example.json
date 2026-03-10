@@ -1,0 +1,40 @@
+{
+  "sources": [
+    {
+      "source_name": "immunefi",
+      "source_type": "bounty_platform",
+      "source_url": "https://immunefi.com/explore/",
+      "enabled": true,
+      "priority": "high"
+    },
+    {
+      "source_name": "code4rena",
+      "source_type": "audit_contest",
+      "source_url": "https://code4rena.com/audits",
+      "enabled": true,
+      "priority": "high"
+    },
+    {
+      "source_name": "sherlock",
+      "source_type": "audit_contest",
+      "source_url": "https://app.sherlock.xyz/",
+      "enabled": true,
+      "priority": "high"
+    },
+    {
+      "source_name": "cantina",
+      "source_type": "audit_contest",
+      "source_url": "https://cantina.xyz/",
+      "enabled": false,
+      "priority": "medium"
+    },
+    {
+      "source_name": "hats_finance",
+      "source_type": "bounty_platform",
+      "source_url": "https://hats.finance/",
+      "enabled": false,
+      "priority": "medium"
+    }
+  ],
+  "_comment": "编辑此文件后保存为 sources.json（去掉 .example）"
+}

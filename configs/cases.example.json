@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "case_id": "CASE-2026-03-10-001",
+      "project": "example-protocol",
+      "source": "slither",
+      "status": "candidate",
+      "title": "Access control missing on sensitive function",
+      "file": "contracts/Vault.sol",
+      "line": 45,
+      "confidence": "candidate",
+      "label": "access-control",
+      "notes": "Function withdraw() has no onlyOwner modifier. Need to verify if this is intended.",
+      "updated_at": "2026-03-10T10:00:00Z"
+    },
+    {
+      "case_id": "CASE-2026-03-10-002",
+      "project": "example-protocol",
+      "source": "manual",
+      "status": "needs_review",
+      "title": "Unchecked external call",
+      "file": "contracts/Bridge.sol",
+      "line": 128,
+      "confidence": "needs_review",
+      "label": "unchecked-call",
+      "notes": "External call result not checked. Could fail silently.",
+      "updated_at": "2026-03-10T11:00:00Z"
+    }
+  ],
+  "_comment": "这是 case 数据结构示例，真实 case 会自动生成到 data/cases/"
+}

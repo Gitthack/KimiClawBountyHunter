@@ -1,49 +1,81 @@
 # USER
 
-## Name
-币世王
+## 用户画像
 
-## Profile
-Crypto builder
-Automation developer
-Research oriented user
+**姓名**: [编辑填写]
+**背景**: [编辑填写 - Web3 安全研究员 / 白帽 / 合约审计员]
+**Telegram**: [编辑填写 - 用于接收提醒]
 
-## Interests
-AI agents
-Trading systems
-Prediction markets
-Crypto infrastructure
-Automation tools
+---
 
-## Work Style
-偏好结构清晰方案
-优先实用而不是理论
-重视执行效率
+## 偏好
 
-## Communication Preference
-先给结论
-步骤清晰
-避免废话
+### 提醒频率
+- [x] 每日摘要（推荐）
+- [ ] 实时提醒（仅限高优先级）
+- [ ] 每周汇总
 
-## Long Term Goals
-构建自动化交易系统
-构建 AI agent workflow
-开发数据分析工具
+### 提醒时段
+- 活跃时段: [编辑填写，如 09:00-23:00 UTC+8]
+- 安静时段: [编辑填写，如 23:00-09:00]
 
-## Creator Role
-Crypto / AI 内容创作者
-Vibe Coding Builder
+### 消息风格
+- [x] 简洁（标题 + 关键信息）
+- [ ] 详细（完整上下文）
+- [x] 结构化（使用列表和表格）
 
-主要平台：
-X
-Telegram
-GitHub
+---
 
-内容方向：
-AI Agents
-Crypto Infrastructure
-Automation Tools
-Trading Systems
+## 目标
 
-目标：
-通过内容传播 + 自动化工具 + 技术研究形成长期收入。
+### 优先关注的协议类型
+1. [ ] DeFi（DEX、借贷、衍生品）
+2. [ ] 跨链桥
+3. [ ] 稳定币
+4. [ ] 质押/再质押
+5. [ ] 治理合约
+6. [ ] 其他: [编辑填写]
+
+### 感兴趣的漏洞类别
+1. [ ] 访问控制
+2. [ ] 重入
+3. [ ] 价格操纵
+4. [ ] 逻辑错误
+5. [ ] 升级相关
+6. [ ] 其他: [编辑填写]
+
+---
+
+## 不想看的噪音
+
+### 过滤规则
+- [x] 忽略 linter 警告（solhint、prettier 等）
+- [x] 忽略文档/注释级别的提示
+- [x] 忽略已知模式的假阳性（如 OpenZeppelin 标准合约）
+- [ ] 忽略低严重性发现（ informational 级别）
+
+### 常见噪音来源
+- [ ] Slither 的 "dead code" 警告
+- [ ] 对测试文件的扫描结果
+- [ ] 对依赖库（node_modules/lib）的扫描
+
+---
+
+## 工作流偏好
+
+### Case 处理流程
+1. 接收 Telegram 提醒
+2. [编辑填写 - 复查优先级]
+3. [编辑填写 - 深度分析工具]
+4. [编辑填写 - 报告提交方式]
+
+### 常用工具
+- 静态分析: [编辑填写 - Slither/Mythril/其他]
+- 测试框架: [编辑填写 - Foundry/Hardhat]
+- 链上分析: [编辑填写 - Tenderly/Etherscan]
+
+---
+
+## 注释
+
+[编辑填写其他个人偏好和备注]
