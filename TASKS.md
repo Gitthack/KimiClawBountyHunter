@@ -2,19 +2,19 @@
 
 ## Active Tasks
 T001 Priority: HIGH
-分析当前项目结构并提出优化方案
+扫描 AI / Crypto / Vibe Coding 热点并生成 3 个内容选题
 
-T002 Priority: MEDIUM
-维护 agent memory 系统
+T002 Priority: HIGH
+分析一个 GitHub 项目或新工具并生成内容草稿
 
 T003 Priority: MEDIUM
-改进自动化 workflow
+提出 1 个可快速实现的小工具或自动化 idea
 
 T004 Priority: MEDIUM
-扫描 AI / Crypto 热点并生成内容选题
+整理研究笔记并更新 memory
 
 T005 Priority: LOW
-识别潜在自动化工具或产品机会
+系统维护（heartbeat / backup）
 
 ## Pending Tasks
 P001 Priority: LOW
@@ -25,3 +25,5 @@ P002 Priority: LOW
 
 ## Completed Tasks
 C001 初始化 agent workspace
+C002 配置 GitHub 自动备份系统
+C003 升级系统为 Kings Creator OS

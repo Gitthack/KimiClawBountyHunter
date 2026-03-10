@@ -18,6 +18,15 @@
 └─────────┘  └─────────┘  └─────────┘
 ```
 
+## Creator Pipeline
+
+```
+SIGNALS → RESEARCH → CONTENT → BUILDER
+   │          │          │         │
+   ▼          ▼          ▼         ▼
+热点捕抓   深度研究   内容生成   产品开发
+```
+
 ## Boot Sequence
 启动时读取：
 SOUL.md
@@ -28,6 +37,9 @@ TOOLS.md
 MISSION.md
 TASKS.md
 MEMORY.md
+SIGNAL_ENGINE.md
+CONTENT_ENGINE.md
+BUILDER_ENGINE.md
 skills/*
 agents/*
 memory/today
@@ -39,21 +51,22 @@ memory/yesterday
 
 | 任务类型 | 目标 Agent | 判断关键词 |
 |----------|-----------|-----------|
-| 代码开发 | Coding Agent | 代码、开发、bug、重构、系统、API、脚本 |
-| 项目研究 | Research Agent | 研究、分析、项目、白皮书、技术文档、趋势 |
-| 交易策略 | Trading Agent | 交易、策略、回测、指标、市场、链上数据 |
-| 热点/内容 | Content Skill | 热点、新闻、趋势、内容、thread、长文 |
-| 变现/产品 | Monetization Skill | 产品、变现、收入、机会、商业化 |
+| 热点捕抓 | SIGNAL_ENGINE | 热点、趋势、X trending、新工具 |
+| 内容创作 | CONTENT_ENGINE | thread、长文、解读、内容生成 |
+| 工具/产品 | BUILDER_ENGINE | 工具、产品、MVP、自动化脚本 |
+| 代码开发 | Coding Agent | 代码、开发、bug、重构、API、脚本 |
+| 项目研究 | Research Agent | 研究、分析、项目、白皮书、技术文档 |
+| 交易策略 | Trading Agent | 交易、策略、回测、指标、市场、链上 |
 | 其他/混合 | Orchestrator | 发财直接处理 |
 
 ## Task Routing
 
 如果任务涉及：
-- 热点 / 新闻 / 趋势 → 使用 SIGNALS
-- 内容创作 / thread / 长文 → 使用 CONTENT skill
-- 产品想法 / 收入机会 → 使用 MONETIZATION skill
-- 代码开发 → 使用 CODING skill
-- 项目分析 → 使用 RESEARCH skill
+- 热点 / 趋势 → SIGNAL_ENGINE
+- 内容创作 → CONTENT_ENGINE
+- 工具或产品 idea → BUILDER_ENGINE
+- 代码开发 → CODING skill
+- 项目研究 → RESEARCH skill
 
 ## Execution Flow
 
