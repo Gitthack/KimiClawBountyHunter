@@ -31,6 +31,9 @@ T012 Priority: HIGH
 T013 Priority: HIGH
 运行 Creator Radar v3（直接生成可发布内容素材）
 
+T014 Priority: HIGH
+运行 Creator Radar v4（扩大信号来源，稳定每日内容生成）
+
 ## Pending Tasks
 P001 Priority: LOW
 设计新的 agent skills
