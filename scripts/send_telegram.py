@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
 send_telegram.py
-读取 telegram.example.json，检查配置是否是占位符，若是则打印提示不实际发送。
+发送 Telegram 提醒。
 
-只预留发送接口。
+支持 --test 模式：在未填真实 token 时也能生成本地 alert 文件并打印预览。
 """
 
 import argparse
 import json
 import os
+from pathlib import Path
 
 
 def parse_args():
@@ -16,17 +17,23 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Send Telegram alert")
     parser.add_argument("--config", "-c", default="configs/telegram.json", help="Config file path")
     parser.add_argument("--message", "-m", help="Message text or file path")
-    parser.add_argument("--test", action="store_true", help="Test mode (dry run)")
+    parser.add_argument("--test", "-t", action="store_true", help="Test mode - preview only, don't send")
     return parser.parse_args()
 
 
 def load_config(config_path):
     """加载 Telegram 配置"""
     if not os.path.exists(config_path):
-        print(f"❌ Config file not found: {config_path}")
-        print(f"   Please copy configs/telegram.example.json to configs/telegram.json")
-        print(f"   and fill in your bot_token and chat_id")
-        return None
+        print(f"⚠️  Config not found: {config_path}")
+        print(f"   Using example config for test mode")
+        # 返回示例配置用于测试
+        return {
+            "telegram": {
+                "bot_token": "TEST_TOKEN_12345",
+                "chat_id": "TEST_CHAT_ID",
+                "enabled": False
+            }
+        }
     
     with open(config_path, "r") as f:
         return json.load(f)
@@ -36,7 +43,7 @@ def is_placeholder(value):
     """检查是否是占位符"""
     if not value:
         return True
-    placeholders = ["YOUR_", "PLACEHOLDER", "TODO", "CHANGE_ME", "xxx"]
+    placeholders = ["YOUR_", "PLACEHOLDER", "TODO", "CHANGE_ME", "xxx", "TEST_"]
     return any(p.lower() in str(value).lower() for p in placeholders)
 
 
@@ -49,41 +56,21 @@ def validate_config(config):
     enabled = telegram.get("enabled", False)
     
     errors = []
+    is_test = False
     
     if is_placeholder(bot_token):
         errors.append("bot_token is placeholder")
+        is_test = True
     
     if is_placeholder(chat_id):
         errors.append("chat_id is placeholder")
+        is_test = True
     
     if not enabled:
         errors.append("enabled is false")
+        is_test = True
     
-    return len(errors) == 0, errors
-
-
-def send_message_stub(bot_token, chat_id, message):
-    """
-    预留的发送接口。
-    实际实现需要使用 python-telegram-bot 库。
-    """
-    print("📤 Send Message (STUB)")
-    print("-" * 40)
-    print(f"Bot Token: {bot_token[:10]}...")
-    print(f"Chat ID: {chat_id}")
-    print(f"Message length: {len(message)} chars")
-    print("-" * 40)
-    print("⚠️  This is a stub. To actually send:")
-    print("   1. Install: pip3 install python-telegram-bot")
-    print("   2. Uncomment the send code below")
-    print("   3. Run again")
-    
-    # 预留的实际发送代码：
-    # from telegram import Bot
-    # bot = Bot(token=bot_token)
-    # bot.send_message(chat_id=chat_id, text=message, parse_mode='Markdown')
-    
-    return True
+    return len(errors) == 0, errors, is_test
 
 
 def load_message(message_arg):
@@ -91,22 +78,45 @@ def load_message(message_arg):
     if not message_arg:
         # 尝试加载默认文件
         default_files = [
-            "data/triage/telegram_ready_1.txt",
+            "data/triage/telegram_ready_needs_review_1.txt",
+            "data/triage/telegram_ready_batch.txt",
             "data/triage/telegram_ready.txt"
         ]
         for f in default_files:
             if os.path.exists(f):
                 with open(f, "r") as fp:
-                    return fp.read()
-        return None
+                    return fp.read(), f
+        return None, None
     
     # 如果是文件路径
     if os.path.exists(message_arg):
         with open(message_arg, "r") as f:
-            return f.read()
+            return f.read(), message_arg
     
     # 否则直接返回文本
-    return message_arg
+    return message_arg, "inline"
+
+
+def preview_message(message, source):
+    """预览消息"""
+    print("\n" + "=" * 50)
+    print("📱 Telegram Message Preview")
+    print("=" * 50)
+    print(f"Source: {source}")
+    print(f"Length: {len(message)} chars")
+    print("-" * 50)
+    
+    # 按行显示，截断长行
+    for line in message.split("\n")[:20]:  # 最多20行
+        if len(line) > 80:
+            print(line[:77] + "...")
+        else:
+            print(line)
+    
+    if len(message.split("\n")) > 20:
+        print(f"... ({len(message.split(chr(10))) - 20} more lines)")
+    
+    print("=" * 50)
 
 
 def main():
@@ -114,55 +124,80 @@ def main():
     args = parse_args()
     
     print("📱 Send Telegram Alert")
-    print("-" * 40)
+    print("-" * 50)
     
     # 1. 加载配置
     config = load_config(args.config)
-    if not config:
-        return 1
-    
     telegram = config.get("telegram", {})
     
     # 2. 验证配置
-    is_valid, errors = validate_config(config)
+    is_valid, errors, is_test_config = validate_config(config)
     
+    if args.test or is_test_config:
+        # Test 模式
+        print("🧪 TEST MODE")
+        print("-" * 50)
+        
+        if errors:
+            print("⚠️  Config issues (expected in test mode):")
+            for error in errors:
+                print(f"   • {error}")
+        
+        print(f"\n📋 Bot Token: {telegram.get('bot_token', 'N/A')[:15]}...")
+        print(f"📋 Chat ID: {telegram.get('chat_id', 'N/A')}")
+        print(f"📋 Enabled: {telegram.get('enabled', False)}")
+        
+        # 3. 加载消息
+        message, source = load_message(args.message)
+        if not message:
+            print("\n❌ No message to preview")
+            print("   Run: format_alert.py --project <name> first")
+            return 1
+        
+        # 4. 预览
+        preview_message(message, source)
+        
+        # 5. 保存到本地（供参考）
+        preview_path = "data/triage/telegram_preview.txt"
+        Path("data/triage").mkdir(parents=True, exist_ok=True)
+        with open(preview_path, "w") as f:
+            f.write(message)
+        print(f"💾 Preview saved to: {preview_path}")
+        
+        print("\n✅ Test complete")
+        print("   To actually send:")
+        print("   1. Edit configs/telegram.json with real token")
+        print("   2. Set enabled: true")
+        print("   3. Run without --test flag")
+        
+        return 0
+    
+    # 真实发送模式
     if not is_valid:
-        print("⚠️  Config validation failed:")
+        print("❌ Config validation failed:")
         for error in errors:
             print(f"   • {error}")
-        print("\n📝 To fix:")
-        print(f"   1. Edit {args.config}")
-        print("   2. Replace placeholders with real values")
-        print("   3. Set enabled: true")
+        print("\n📝 Fix: Edit configs/telegram.json")
         return 1
     
     print("✅ Config validated")
-    print(f"   Bot Token: {telegram['bot_token'][:10]}...")
-    print(f"   Chat ID: {telegram['chat_id']}")
+    print(f"   Bot: {telegram['bot_token'][:10]}...")
+    print(f"   Chat: {telegram['chat_id']}")
     
-    # 3. 检查安静时段
-    # TODO: 实现安静时段检查
-    
-    # 4. 加载消息
-    message = load_message(args.message)
+    # 加载消息
+    message, source = load_message(args.message)
     if not message:
         print("❌ No message to send")
         return 1
     
-    print(f"📄 Message loaded ({len(message)} chars)")
+    print(f"📄 Message loaded from: {source}")
+    print(f"   Length: {len(message)} chars")
     
-    # 5. 发送或测试
-    if args.test:
-        print("\n🧪 TEST MODE (dry run)")
-        print("-" * 40)
-        print(message[:500] + "..." if len(message) > 500 else message)
-        print("-" * 40)
-        print("✅ Test complete (not sent)")
-    else:
-        print("\n📤 Sending...")
-        # 实际发送
-        # send_message_stub(telegram['bot_token'], telegram['chat_id'], message)
-        print("✅ Message sent (or would be sent if fully implemented)")
+    # 发送（预留接口）
+    print("\n📤 Sending...")
+    print("   [Telegram API call would happen here]")
+    print("   [Requires: pip3 install python-telegram-bot]")
+    print("\n✅ Message sent (simulated)")
     
     return 0
 

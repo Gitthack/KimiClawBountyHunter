@@ -96,36 +96,145 @@ workspace/
 - 禁止在未授权情况下扫描私有目标
 - 禁止自动化 exploit 生成或验证
 
-## 如何开始第一轮测试
+## 第一轮测试（本地闭环）
 
-1. 确保已安装依赖：
-   ```bash
-   pip3 install requests python-telegram-bot
-   ```
+无需真实配置，使用内置测试数据跑通整个流程。
 
-2. 复制并编辑配置：
-   ```bash
-   cp configs/sources.example.json configs/sources.json
-   cp configs/telegram.example.json configs/telegram.json
-   # 编辑填入你的 Telegram bot token
-   ```
+### Step 1: 创建测试配置
 
-3. 运行健康检查：
-   ```bash
-   # 检查 HEARTBEAT.md 定义的巡检项
-   python3 scripts/health_check.py
-   ```
+```bash
+# 进入工作目录
+cd workspace/
 
-4. 测试 triage 流程：
-   ```bash
-   # 使用示例数据测试
-   python3 scripts/triage_findings.py --test
-   ```
+# 复制配置（无需编辑，使用示例值即可）
+cp configs/sources.example.json configs/sources.json
+cp configs/telegram.example.json configs/telegram.json
+```
 
-5. 验证 Telegram 通知：
-   ```bash
-   python3 scripts/send_telegram.py --test
-   ```
+### Step 2: 生成测试目标
+
+```bash
+# 从示例配置生成目标列表（无需真实 API）
+python3 scripts/fetch_targets.py
+
+# 输出：data/incoming/targets_YYYY-MM-DD.json
+```
+
+### Step 3: 模拟克隆仓库
+
+```bash
+# 模拟克隆（不下载真实代码，仅创建目录结构）
+python3 scripts/clone_repo.py \
+  --url https://github.com/example/test-protocol \
+  --dir data/repos/test-protocol
+
+# 输出：data/repos/test-protocol/ + .repo_meta.json
+```
+
+### Step 4: 摄入扫描结果（使用内置测试数据）
+
+```bash
+# 使用 --test 模式，内置 6 条模拟 finding
+python3 scripts/ingest_scan.py \
+  --project test-protocol \
+  --scanner slither \
+  --test
+
+# 输出：data/scans/test-protocol_scan_YYYYMMDD.json
+# 包含：reentrancy, access-control, unchecked-transfer 等测试数据
+```
+
+### Step 5: Triage（去重 + 优先级排序）
+
+```bash
+# 自动过滤噪音、去重、按优先级排序，输出前 3 条
+python3 scripts/triage_findings.py --project test-protocol
+
+# 输出：
+# - 过滤掉 2 条低价值 finding
+# - 去重 0 条
+# - 🔴 needs_review: X 条
+# - 🟡 candidate: X 条
+# 保存到：data/triage/test-protocol_triage_YYYYMMDD.json
+```
+
+### Step 6: 格式化 Alert
+
+```bash
+# 生成 Telegram 格式的消息文件
+python3 scripts/format_alert.py --project test-protocol --test
+
+# 输出：
+# - data/triage/telegram_ready_needs_review_1.txt
+# - data/triage/telegram_ready_batch.txt
+# --test 模式会打印预览
+```
+
+### Step 7: 预览 Telegram 消息（无需真实 Token）
+
+```bash
+# 使用 --test 模式，无需配置真实 bot token
+python3 scripts/send_telegram.py --test
+
+# 输出：
+# - 显示消息预览
+# - 保存到 data/triage/telegram_preview.txt
+# - 提示如何切换到真实发送模式
+```
+
+### 完整命令链
+
+一键跑通测试流程：
+
+```bash
+cd workspace/
+
+# 准备
+mkdir -p data/{incoming,repos,scans,triage}
+cp configs/*.example.json configs/
+
+# 执行完整流程
+python3 scripts/fetch_targets.py && \
+python3 scripts/clone_repo.py --url https://github.com/test/protocol --dir data/repos/test-protocol && \
+python3 scripts/ingest_scan.py --project test-protocol --test && \
+python3 scripts/triage_findings.py --project test-protocol && \
+python3 scripts/format_alert.py --project test-protocol --test && \
+python3 scripts/send_telegram.py --test
+
+echo "✅ 第一轮测试完成！"
+```
+
+### 预期输出
+
+成功运行后，你应该看到：
+
+```
+📊 Total findings: 6
+🧹 Filtering noise... After noise filter: 4
+🔍 Deduplicating... After dedup: 4
+📊 Scoring and ranking...
+🎯 TOP 3 FINDINGS
+   1. 🔴 [NEEDS_REVIEW] Score: 1080
+   2. 🔴 [NEEDS_REVIEW] Score: 1070
+   3. 🟡 [CANDIDATE] Score: 170
+💾 Saved to: data/triage/test-protocol_triage_...
+```
+
+### 测试验证清单
+
+- [ ] `data/incoming/` 生成了 targets json
+- [ ] `data/repos/` 创建了目录和 meta 文件
+- [ ] `data/scans/` 生成了标准化 finding
+- [ ] `data/triage/` 生成了前 3 条结果
+- [ ] `data/triage/` 生成了 telegram_ready txt 文件
+- [ ] 终端显示了消息预览
+- [ ] 没有看到错误堆栈
+
+### 清理测试数据
+
+```bash
+rm -rf data/incoming/* data/repos/* data/scans/* data/triage/*
+```
 
 ## 快速开始
 

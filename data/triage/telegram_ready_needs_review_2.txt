@@ -1,0 +1,10 @@
+🔴 [test-protocol] NEEDS_REVIEW
+
+📍 Missing access control on Bridge.mint() (contracts/Bridge.sol#128):
+   位置: contracts/Bridge.sol:128
+
+🔍 Missing access control on Bridge.mint() (contracts/Bridge.sol#128):
+
+👉 快速判断: YES（明显有问题）
+
+⏰ 03-10 22:36

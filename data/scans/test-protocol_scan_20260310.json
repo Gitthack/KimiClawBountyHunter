@@ -1,0 +1,129 @@
+{
+  "project": "test-protocol",
+  "generated_at": "2026-03-10T22:35:59.732647",
+  "total_findings": 6,
+  "findings": [
+    {
+      "scanner": "slither",
+      "check": "reentrancy-eth",
+      "title": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):",
+      "description": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):\nExternal call to msg.sender with value before state update.\nNo ReentrancyGuard modifier found.",
+      "file": "contracts/Vault.sol",
+      "line": 45,
+      "severity": "High",
+      "confidence": "observation",
+      "raw": {
+        "check": "reentrancy-eth",
+        "description": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):\nExternal call to msg.sender with value before state update.\nNo ReentrancyGuard modifier found.",
+        "filename": "contracts/Vault.sol",
+        "lines": [
+          45,
+          52
+        ],
+        "impact": "High",
+        "confidence": "High"
+      }
+    },
+    {
+      "scanner": "slither",
+      "check": "access-control",
+      "title": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):",
+      "description": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):\nFunction can be called by any address. No onlyOwner or role check found.",
+      "file": "contracts/Bridge.sol",
+      "line": 128,
+      "severity": "High",
+      "confidence": "observation",
+      "raw": {
+        "check": "access-control",
+        "description": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):\nFunction can be called by any address. No onlyOwner or role check found.",
+        "filename": "contracts/Bridge.sol",
+        "lines": [
+          128
+        ],
+        "impact": "High",
+        "confidence": "High"
+      }
+    },
+    {
+      "scanner": "slither",
+      "check": "unchecked-transfer",
+      "title": "Unchecked transfer return value (contracts/Token.sol#89):",
+      "description": "Unchecked transfer return value (contracts/Token.sol#89):\ntoken.transfer() return value not checked. Use SafeERC20 or check return value.",
+      "file": "contracts/Token.sol",
+      "line": 89,
+      "severity": "Medium",
+      "confidence": "observation",
+      "raw": {
+        "check": "unchecked-transfer",
+        "description": "Unchecked transfer return value (contracts/Token.sol#89):\ntoken.transfer() return value not checked. Use SafeERC20 or check return value.",
+        "filename": "contracts/Token.sol",
+        "lines": [
+          89
+        ],
+        "impact": "Medium",
+        "confidence": "Medium"
+      }
+    },
+    {
+      "scanner": "slither",
+      "check": "unused-return",
+      "title": "Unused return value (contracts/Utils.sol#12):",
+      "description": "Unused return value (contracts/Utils.sol#12):\nlow-level call return value not checked.",
+      "file": "contracts/Utils.sol",
+      "line": 12,
+      "severity": "Informational",
+      "confidence": "observation",
+      "raw": {
+        "check": "unused-return",
+        "description": "Unused return value (contracts/Utils.sol#12):\nlow-level call return value not checked.",
+        "filename": "contracts/Utils.sol",
+        "lines": [
+          12
+        ],
+        "impact": "Informational",
+        "confidence": "Medium"
+      }
+    },
+    {
+      "scanner": "slither",
+      "check": "reentrancy-eth",
+      "title": "Reentrancy in Lending.borrow() (contracts/Lending.sol#234-240):",
+      "description": "Reentrancy in Lending.borrow() (contracts/Lending.sol#234-240):\nExternal call before state update.",
+      "file": "contracts/Lending.sol",
+      "line": 234,
+      "severity": "High",
+      "confidence": "observation",
+      "raw": {
+        "check": "reentrancy-eth",
+        "description": "Reentrancy in Lending.borrow() (contracts/Lending.sol#234-240):\nExternal call before state update.",
+        "filename": "contracts/Lending.sol",
+        "lines": [
+          234,
+          240
+        ],
+        "impact": "High",
+        "confidence": "High"
+      }
+    },
+    {
+      "scanner": "slither",
+      "check": "dead-code",
+      "title": "Dead code found (contracts/Old.sol#15):",
+      "description": "Dead code found (contracts/Old.sol#15):\nFunction _legacyMethod() is never called.",
+      "file": "contracts/Old.sol",
+      "line": 15,
+      "severity": "Informational",
+      "confidence": "observation",
+      "raw": {
+        "check": "dead-code",
+        "description": "Dead code found (contracts/Old.sol#15):\nFunction _legacyMethod() is never called.",
+        "filename": "contracts/Old.sol",
+        "lines": [
+          15
+        ],
+        "impact": "Informational",
+        "confidence": "High"
+      }
+    }
+  ]
+}
