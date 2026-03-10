@@ -27,13 +27,18 @@ SIGNAL_RADAR → RESEARCH → CONTENT_ENGINE → BUILDER_ENGINE → MONETIZATION
    热点发现     深度研究      内容生成         产品开发        变现分析
 ```
 
-## Creator Radar Pipeline v4 (with Builder Engine)
+## Creator Radar Pipeline v5 (with Trend Analytics)
 
 ```
-Radar Scan → Signal Verification → Signal Scoring → Content Generation → Builder Engine → Product Opportunity
-     ↓              ↓                    ↓                  ↓                ↓              ↓
-  扫描信号      验证真实性         多维度评分      生成可发布内容      产品机会      变现分析
-                                                                  
+Radar Scan → Trend Analytics → Signal Verification → Signal Scoring → Content Generation → Builder Engine → Product Opportunity
+     ↓              ↓                    ↓                  ↓                ↓                ↓              ↓
+  扫描信号      趋势速度计算         验证真实性         多维度评分      生成可发布内容      产品机会      变现分析
+                                                                 
+Trend Analytics (NEW):
+- TREND_VELOCITY_SCORE: 趋势速度评分 (0-100)
+- TREND_CATEGORY: Hyper/Fast/Steady/Early/Flat
+- DATA_SOURCES: X/Grok, GitHub, HN, Reddit, Discord
+
 Signal Scoring:
 - TECH_IMPACT: 技术影响力 (40%)
 - CONTENT_POTENTIAL: 内容传播潜力 (35%)

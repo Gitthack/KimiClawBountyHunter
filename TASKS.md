@@ -37,6 +37,9 @@ T014 Priority: HIGH
 T020 Priority: MEDIUM
 运行 Builder Engine（将 Radar 信号转化为产品机会）
 
+T030 Priority: HIGH
+运行 Trend Analytics（计算趋势速度，提高预测能力）
+
 ## Pending Tasks
 P001 Priority: LOW
 设计新的 agent skills
