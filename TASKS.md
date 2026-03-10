@@ -19,6 +19,9 @@ T005 Priority: LOW
 T006 Priority: HIGH
 每日扫描 AI / Crypto 热点并生成内容选题
 
+T007 Priority: HIGH
+从每日热点中识别潜在产品或变现机会
+
 ## Pending Tasks
 P001 Priority: LOW
 设计新的 agent skills

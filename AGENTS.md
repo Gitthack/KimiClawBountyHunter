@@ -21,10 +21,10 @@
 ## Creator Pipeline
 
 ```
-SIGNALS → RESEARCH → CONTENT → BUILDER
-   │          │          │         │
-   ▼          ▼          ▼         ▼
-热点捕抓   深度研究   内容生成   产品开发
+SIGNAL_RADAR → RESEARCH → CONTENT_ENGINE → BUILDER_ENGINE → MONETIZATION_ENGINE
+      │            │             │                │                │
+      ▼            ▼             ▼                ▼                ▼
+   热点发现     深度研究      内容生成         产品开发        变现分析
 ```
 
 ## Boot Sequence
@@ -38,8 +38,10 @@ MISSION.md
 TASKS.md
 MEMORY.md
 SIGNAL_ENGINE.md
+SIGNAL_RADAR.md
 CONTENT_ENGINE.md
 BUILDER_ENGINE.md
+MONETIZATION_ENGINE.md
 skills/*
 agents/*
 memory/today
@@ -51,22 +53,24 @@ memory/yesterday
 
 | 任务类型 | 目标 Agent | 判断关键词 |
 |----------|-----------|-----------|
-| 热点捕抓 | SIGNAL_ENGINE | 热点、趋势、X trending、新工具 |
+| 热点/趋势 | SIGNAL_RADAR | 热点、趋势、X trending、新工具 |
+| 项目研究 | RESEARCH | 研究、分析、项目、白皮书、技术文档 |
 | 内容创作 | CONTENT_ENGINE | thread、长文、解读、内容生成 |
 | 工具/产品 | BUILDER_ENGINE | 工具、产品、MVP、自动化脚本 |
+| 变现分析 | MONETIZATION_ENGINE | 变现、收入、机会、商业化、付费 |
 | 代码开发 | Coding Agent | 代码、开发、bug、重构、API、脚本 |
-| 项目研究 | Research Agent | 研究、分析、项目、白皮书、技术文档 |
 | 交易策略 | Trading Agent | 交易、策略、回测、指标、市场、链上 |
 | 其他/混合 | Orchestrator | 发财直接处理 |
 
 ## Task Routing
 
 如果任务涉及：
-- 热点 / 趋势 → SIGNAL_ENGINE
-- 内容创作 → CONTENT_ENGINE
-- 工具或产品 idea → BUILDER_ENGINE
+- 热点 / 趋势 → SIGNAL_RADAR
+- 项目研究 → RESEARCH
+- 内容生成 → CONTENT_ENGINE
+- 工具 idea → BUILDER_ENGINE
+- 变现分析 → MONETIZATION_ENGINE
 - 代码开发 → CODING skill
-- 项目研究 → RESEARCH skill
 
 ## Execution Flow
 
