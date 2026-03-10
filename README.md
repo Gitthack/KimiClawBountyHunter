@@ -1220,6 +1220,193 @@ cat data/incoming/targets_queue_*.json | \
   jq '.targets | group_by(.status) | map({status: .[0].status, count: length})'
 ```
 
+## 第七阶段：日报与运营摘要
+
+生成每日运营报告，评估 bounty triage 工作流的价值。
+
+### 生成日报
+
+每天结束时生成当天摘要：
+
+```bash
+python3 scripts/generate_daily_summary.py
+
+# 输出：
+# - data/reports/daily_summary_YYYYMMDD.json（详细数据）
+# - data/reports/daily_summary_YYYYMMDD.md（可读摘要）
+
+# 指定日期
+python3 scripts/generate_daily_summary.py --date 20260310
+```
+
+**日报包含指标**：
+
+| 类别 | 指标 |
+|------|------|
+| **Target Processing** | 总目标数、各状态数量、协议类型分布、失败项目 |
+| **Case Analysis** | 新增 case 数、false positive 数、severity 分布、Top 5 findings |
+| **Triage** | 被降权的 finding 数 |
+| **Noise Registry** | 噪音模式总数、最常见噪音类型 |
+| **Value Indicators** | Processing Rate、False Positive Rate、Failure Rate |
+
+### 查看日报
+
+```bash
+# 查看最新日报
+python3 scripts/show_daily_summary.py
+
+# 查看指定日期
+python3 scripts/show_daily_summary.py --date 20260310
+
+# 按协议类型过滤
+python3 scripts/show_daily_summary.py --protocol-type lending
+```
+
+**输出示例**：
+
+```
+📊 Daily Operations Summary - 2026-03-10
+======================================================================
+Generated: 2026-03-10 23:59:59
+
+🎯 TARGET PROCESSING
+----------------------------------------------------------------------
+Total Targets: 5
+
+Status Breakdown:
+  ⏳ ready             1 ( 20.0%) ██
+  📦 cloned            0 (  0.0%) 
+  🔍 scanned           1 ( 20.0%) ██
+  🎯 triaged           1 ( 20.0%) ██
+  ✅ reviewed          2 ( 40.0%) ████████
+
+Protocol Types:
+  - lending: 2
+  - dex: 1
+  - bridge: 2
+
+🔍 CASE ANALYSIS
+----------------------------------------------------------------------
+New Cases: 8
+False Positives: 2
+FP Rate: 25.0%
+
+Severity Distribution:
+  🔴 high      3
+  🟡 medium    4
+  🟢 low       1
+
+Top 5 Findings:
+  1. [1080] Reentrancy in Vault.withdraw()... (needs_review, high)
+  2. [1050] Missing access control on Bridge.mint()... (needs_review, high)
+  ...
+
+💡 VALUE INDICATORS
+----------------------------------------------------------------------
+  ✅ Processing Rate     40.0%
+  ✅ False Positive Rate 25.0%
+  ✅ Failure Rate         0.0%
+
+📋 RECOMMENDATIONS
+----------------------------------------------------------------------
+  • Continue current workflow
+  • Review top 5 findings for manual inspection
+```
+
+### 推荐每日结束流程
+
+```bash
+#!/bin/bash
+# daily_wrap_up.sh
+
+echo "=== Daily Wrap Up ==="
+echo ""
+
+# 1. 生成日报
+echo "1. Generating daily summary..."
+python3 scripts/generate_daily_summary.py
+
+# 2. 查看摘要
+echo ""
+echo "2. Daily summary:"
+python3 scripts/show_daily_summary.py
+
+# 3. 检查失败项目
+echo ""
+echo "3. Failed targets (if any):"
+cat data/reports/daily_summary_*.json | jq '.target_stats.failed_targets[]?'
+
+# 4. 备份数据（可选）
+echo ""
+echo "4. Backing up..."
+./backup.sh
+
+echo ""
+echo "=== Wrap up complete ==="
+echo "Check data/reports/ for full summary"
+```
+
+### 周报生成（手动）
+
+```bash
+# 查看连续 7 天的摘要
+for d in 20260304 20260305 20260306 20260307 20260308 20260309 20260310; do
+  echo "=== $d ==="
+  python3 scripts/show_daily_summary.py --date $d 2>/dev/null | grep -A5 "VALUE INDICATORS"
+  echo ""
+done
+```
+
+### 关键价值指标解读
+
+| 指标 | 健康范围 | 说明 |
+|------|----------|------|
+| **Processing Rate** | > 50% | 目标从 ready → reviewed 的比例 |
+| **False Positive Rate** | < 40% | 误报率，越低表示 triage 越精准 |
+| **Failure Rate** | < 20% | scan/pipeline 失败比例 |
+| **Deprioritized Count** | N/A | 噪音登记簿生效次数 |
+
+### 日报文件结构
+
+**JSON 版本**（详细数据）：
+```json
+{
+  "date": "20260310",
+  "generated_at": "2026-03-10T23:59:59Z",
+  "target_stats": {
+    "total_targets": 5,
+    "status_breakdown": {...},
+    "failed_targets": [...]
+  },
+  "case_stats": {
+    "total_new_cases": 8,
+    "false_positive_count": 2,
+    "severity_breakdown": {...},
+    "top_5_findings": [...]
+  },
+  "triage_stats": {
+    "deprioritized_count": 3
+  },
+  "noise_stats": {
+    "total_noise_patterns": 10
+  }
+}
+```
+
+**Markdown 版本**（可读摘要）：
+- 执行摘要
+- 详细表格
+- Top findings
+- 建议事项
+
+### 清理旧日报
+
+```bash
+# 保留最近 30 天
+find data/reports -name "daily_summary_*.json" -mtime +30 -delete
+find data/reports -name "daily_summary_*.md" -mtime +30 -delete
+```
+
 ## 快速开始
 
 ```bash

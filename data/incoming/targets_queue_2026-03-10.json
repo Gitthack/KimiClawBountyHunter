@@ -67,8 +67,17 @@
       "repo_url": "https://github.com/example/lending-protocol",
       "project": "example-lending-protocol",
       "discovered_at": "2026-03-10T23:24:56.733292",
-      "status": "ready",
-      "notes": "Active bounty, new release v2.0"
+      "status": "cloned",
+      "notes": "Active bounty, new release v2.0",
+      "updated_at": "2026-03-10T23:40:36.572426",
+      "status_notes": "[2026-03-10 23:40] cloned: Test status update",
+      "status_history": [
+        {
+          "from": "ready",
+          "to": "cloned",
+          "at": "2026-03-10T23:40:36.572466"
+        }
+      ]
     },
     {
       "target_id": "WL-EXAMPLE-BRIDGE-20260310",
