@@ -1036,6 +1036,190 @@ cat data/incoming/targets_queue_*.json | jq '.targets[] | select(.protocol_type 
 find data/incoming -name "targets_queue_*.json" -mtime +7 -delete
 ```
 
+## 第六阶段：运行编排 + 状态流转
+
+自动化执行单个 target 的完整 pipeline，并记录处理状态。
+
+### Target 状态机
+
+```
+ready → cloned → scanned → triaged → reviewed
+  ↓
+skipped / failed_clone / failed_scan / failed_ingest / failed_triage / failed_format
+```
+
+**状态说明**：
+- `ready`: 初始状态，等待处理
+- `cloned`: 已克隆仓库
+- `scanned`: 已完成 Slither 扫描
+- `triaged`: 已完成 triage
+- `reviewed`: 已生成 alert，等待人工复查
+- `skipped`: 跳过处理
+- `failed_*`: 某步骤失败
+
+### Step 1: 选取下一个 Ready Target
+
+```bash
+# 默认只选 status=ready 的 target
+python3 scripts/next_target.py
+
+# 输出包含 target_id，用于后续命令
+# 🆔 Target ID: WL-EXAMPLE-LENDING-20260310
+```
+
+### Step 2: 运行完整 Pipeline
+
+自动执行：clone → scan → ingest → triage → format_alert
+
+```bash
+# 使用上一步的 target_id
+TARGET_ID="WL-EXAMPLE-LENDING-20260310"
+
+# 执行完整 pipeline
+python3 scripts/run_target_pipeline.py --target-id $TARGET_ID
+
+# 流程：
+# 1. Clone repo → status: cloned
+# 2. Run Slither → status: scanned
+# 3. Ingest results → status: ingested
+# 4. Triage findings → status: triaged
+# 5. Format alert → status: reviewed
+
+# 如果中途失败，会停止并显示失败步骤
+```
+
+**Dry Run 模式**（预览不执行）：
+
+```bash
+python3 scripts/run_target_pipeline.py --target-id $TARGET_ID --dry-run
+```
+
+**包含 Telegram 发送**（默认不发送）：
+
+```bash
+python3 scripts/run_target_pipeline.py --target-id $TARGET_ID --send-telegram
+```
+
+### Step 3: 查看 Pipeline 输出
+
+```bash
+# 查看生成的 cases
+cat data/cases/example-lending-protocol_cases_*.json
+
+# 查看 alert
+cat data/triage/telegram_ready_*.txt
+```
+
+### Step 4: 人工复查后更新状态
+
+```bash
+# 标记为已复查（关闭）
+python3 scripts/update_target_status.py \
+  --target-id WL-EXAMPLE-LENDING-20260310 \
+  --status reviewed \
+  --notes "All findings reviewed, no actionable issues"
+
+# 或标记为跳过（暂时不处理）
+python3 scripts/update_target_status.py \
+  --target-id WL-EXAMPLE-LENDING-20260310 \
+  --status skipped \
+  --notes "Too complex, revisit later"
+```
+
+### 失败后重试
+
+```bash
+# 查看失败状态
+python3 scripts/next_target.py --include-status failed_clone failed_scan
+
+# 重试特定 target
+python3 scripts/run_target_pipeline.py --target-id WL-EXAMPLE-LENDING-20260310
+
+# Pipeline 会自动从上次成功的步骤继续
+```
+
+### 完整的日常编排流程
+
+```bash
+# 1. 生成/更新 target queue
+python3 scripts/fetch_targets.py
+
+# 2. 获取下一个 ready target
+python3 scripts/next_target.py
+# 记录输出的 Target ID
+
+# 3. 运行 pipeline（使用输出的 target_id）
+python3 scripts/run_target_pipeline.py --target-id WL-EXAMPLE-LENDING-20260310
+
+# 4. 人工复查 cases
+# ... 打开生成的 case 文件，逐条复查 ...
+
+# 5. 更新 case 状态（如有需要）
+python3 scripts/update_case.py \
+  --project example-lending-protocol \
+  --case-id CASE-EXAMPLE-LENDING-20260310-001-a3f2 \
+  --status false_positive
+
+# 6. 更新 target 状态
+python3 scripts/update_target_status.py \
+  --target-id WL-EXAMPLE-LENDING-20260310 \
+  --status reviewed
+
+# 7. 继续下一个
+clear && python3 scripts/next_target.py && python3 scripts/run_target_pipeline.py
+```
+
+### 批量处理脚本示例
+
+```bash
+#!/bin/bash
+# batch_process.sh - 批量处理多个 targets
+
+MAX_TARGETS=5
+PROCESSED=0
+
+while [ $PROCESSED -lt $MAX_TARGETS ]; do
+  echo "=== Processing target #$((PROCESSED + 1)) ==="
+  
+  # 获取下一个 ready target
+  TARGET_INFO=$(python3 scripts/next_target.py 2>&1)
+  TARGET_ID=$(echo "$TARGET_INFO" | grep "Target ID:" | awk '{print $NF}')
+  
+  if [ -z "$TARGET_ID" ]; then
+    echo "No more ready targets"
+    break
+  fi
+  
+  echo "Target: $TARGET_ID"
+  
+  # 运行 pipeline
+  python3 scripts/run_target_pipeline.py --target-id $TARGET_ID
+  
+  if [ $? -eq 0 ]; then
+    echo "✅ Success"
+    PROCESSED=$((PROCESSED + 1))
+  else
+    echo "❌ Failed, continuing to next..."
+  fi
+  
+  echo ""
+done
+
+echo "Processed $PROCESSED targets"
+```
+
+### Target 状态查询
+
+```bash
+# 查看特定 target 状态
+cat data/incoming/targets_queue_*.json | \
+  jq '.targets[] | select(.target_id == "WL-EXAMPLE-LENDING-20260310") | {target_id, status, updated_at}'
+
+# 统计各状态数量
+cat data/incoming/targets_queue_*.json | \
+  jq '.targets | group_by(.status) | map({status: .[0].status, count: length})'
+```
+
 ## 快速开始
 
 ```bash

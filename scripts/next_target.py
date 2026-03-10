@@ -3,7 +3,7 @@
 next_target.py
 从 target queue 中选取下一个最高优先级目标。
 
-支持按协议类型、来源过滤。
+默认只选 status=ready，支持按协议类型、来源过滤。
 """
 
 import argparse
@@ -20,6 +20,9 @@ def parse_args():
     parser.add_argument("--protocol-type", "-p", help="Filter by protocol type (e.g., lending, dex, bridge)")
     parser.add_argument("--source", "-s", help="Filter by source (e.g., manual, immunefi, code4rena)")
     parser.add_argument("--index", "-i", type=int, default=0, help="Target index (0 = first, 1 = second, default: 0)")
+    parser.add_argument("--include-status", "-x", nargs="+", 
+                       default=["ready"],
+                       help="Include targets with these statuses (default: ready)")
     return parser.parse_args()
 
 
@@ -49,14 +52,21 @@ def load_queue(queue_path):
         return None
 
 
-def filter_targets(targets, protocol_type=None, source=None):
+def filter_targets(targets, protocol_type=None, source=None, include_statuses=None):
     """按条件过滤目标"""
     filtered = targets
     
+    # 按状态过滤（默认只选 ready）
+    if include_statuses:
+        include_statuses = [s.lower() for s in include_statuses]
+        filtered = [t for t in filtered if t.get("status", "ready").lower() in include_statuses]
+    
+    # 按协议类型过滤
     if protocol_type:
         protocol_type = protocol_type.lower()
         filtered = [t for t in filtered if t.get("protocol_type", "").lower() == protocol_type]
     
+    # 按来源过滤
     if source:
         source = source.lower()
         filtered = [t for t in filtered if t.get("source_name", "").lower() == source]
@@ -70,34 +80,42 @@ def display_target(target, index=0):
     print("🎯 Next Target")
     print("=" * 60)
     print(f"   Queue Index: #{index}")
-    print(f"   Target ID: {target.get('target_id', 'N/A')}")
+    print(f"   🆔 Target ID: {target.get('target_id', 'N/A')}")
     print(f"   Project: {target.get('project', target.get('source_name', 'N/A'))}")
     print(f"   Priority: {target.get('priority', 'unknown').upper()}")
     print(f"   Protocol Type: {target.get('protocol_type', 'unknown')}")
     print(f"   Source: {target.get('source_name', 'unknown')}")
     print(f"   Type: {target.get('type', 'unknown')}")
+    print(f"   Status: {target.get('status', 'ready')}")
     print()
     print(f"   Repo URL: {target.get('repo_url') or target.get('source_url', 'N/A')}")
     print()
-    print(f"   Status: {target.get('status', 'unknown')}")
+    
     if target.get('notes'):
         print(f"   Notes: {target.get('notes')}")
+    
     print("=" * 60)
+    
+    # 输出 target_id（便于脚本串联）
+    print(f"\n📋 Target ID for scripts: {target.get('target_id')}")
 
 
-def display_summary(targets, filtered_count, protocol_type=None, source=None):
+def display_summary(targets, filtered_count, protocol_type=None, source=None, include_statuses=None):
     """显示过滤摘要"""
     print("\n📊 Filter Summary")
     print("-" * 60)
     print(f"   Total in queue: {len(targets)}")
     
-    if protocol_type or source:
-        filters = []
-        if protocol_type:
-            filters.append(f"protocol_type={protocol_type}")
-        if source:
-            filters.append(f"source={source}")
-        print(f"   Filters: {', '.join(filters)}")
+    filters = []
+    if include_statuses:
+        filters.append(f"status in [{', '.join(include_statuses)}]")
+    if protocol_type:
+        filters.append(f"protocol_type={protocol_type}")
+    if source:
+        filters.append(f"source={source}")
+    
+    if filters:
+        print(f"   Filters: {'; '.join(filters)}")
         print(f"   After filter: {filtered_count}")
     else:
         print("   No filters applied")
@@ -106,11 +124,15 @@ def display_summary(targets, filtered_count, protocol_type=None, source=None):
         print("\n   ⚠️  No targets match the criteria")
         
         # 显示可用的选项
+        all_statuses = set(t.get("status", "ready") for t in targets)
         protocol_types = set(t.get("protocol_type", "unknown") for t in targets)
         sources = set(t.get("source_name", "unknown") for t in targets)
         
-        print(f"\n   Available protocol types: {', '.join(sorted(protocol_types))}")
+        print(f"\n   Available statuses: {', '.join(sorted(all_statuses))}")
+        print(f"   Available protocol types: {', '.join(sorted(protocol_types))}")
         print(f"   Available sources: {', '.join(sorted(sources))}")
+        print("\n   To include other statuses, use --include-status:")
+        print("      --include-status ready cloned scanned")
 
 
 def main():
@@ -141,11 +163,11 @@ def main():
     
     print(f"📊 Total targets: {len(targets)}")
     
-    # 3. 过滤
-    filtered = filter_targets(targets, args.protocol_type, args.source)
+    # 3. 过滤（默认只选 ready）
+    filtered = filter_targets(targets, args.protocol_type, args.source, args.include_status)
     
     # 显示过滤摘要
-    display_summary(targets, len(filtered), args.protocol_type, args.source)
+    display_summary(targets, len(filtered), args.protocol_type, args.source, args.include_status)
     
     # 4. 选择目标
     if not filtered:
@@ -164,24 +186,28 @@ def main():
     # 6. 输出下一步命令
     print("\n📌 Suggested next steps:")
     
-    if selected.get("repo_url"):
-        repo_url = selected["repo_url"]
-        project_name = selected.get("project", "unknown")
-        repo_dir = f"data/repos/{project_name}"
-        
-        print(f"\n   # Clone the repo:")
-        print(f"   python3 scripts/clone_repo.py --url {repo_url} --dir {repo_dir} --execute")
+    target_id = selected.get('target_id')
+    
+    if selected.get("status") == "ready":
+        print(f"\n   # Run full pipeline:")
+        print(f"   python3 scripts/run_target_pipeline.py --target-id {target_id}")
         print()
-        print(f"   # Run Slither scan:")
-        print(f"   python3 scripts/run_scan.py --project {project_name} --repo-dir {repo_dir}")
-        print()
-        print(f"   # Full pipeline:")
-        print(f"   python3 scripts/ingest_scan.py --input data/incoming/{project_name}_slither.json --project {project_name} && \\")
-        print(f"   python3 scripts/triage_findings.py --project {project_name} && \\")
-        print(f"   python3 scripts/format_alert.py --project {project_name} && \\")
-        print(f"   python3 scripts/send_telegram.py")
-    else:
-        print("   This target requires manual investigation (no direct repo URL)")
+        print(f"   # Or dry run first:")
+        print(f"   python3 scripts/run_target_pipeline.py --target-id {target_id} --dry-run")
+    elif selected.get("status") in ["cloned", "scanned", "triaged"]:
+        print(f"\n   # Continue pipeline from current status:")
+        print(f"   python3 scripts/run_target_pipeline.py --target-id {target_id}")
+    elif selected.get("status") == "reviewed":
+        print(f"\n   # Target already reviewed. Mark as skipped or reset:")
+        print(f"   python3 scripts/update_target_status.py --target-id {target_id} --status skipped")
+    elif selected.get("status") == "skipped":
+        print(f"\n   # Target was skipped. Reset to ready to reprocess:")
+        print(f"   python3 scripts/update_target_status.py --target-id {target_id} --status ready")
+    elif selected.get("status", "").startswith("failed_"):
+        print(f"\n   # Target failed previously. Retry:")
+        print(f"   python3 scripts/run_target_pipeline.py --target-id {target_id}")
+        print(f"\n   # Or mark as skipped:")
+        print(f"   python3 scripts/update_target_status.py --target-id {target_id} --status skipped")
     
     return 0
 
