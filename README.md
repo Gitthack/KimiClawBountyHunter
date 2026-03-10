@@ -236,6 +236,195 @@ echo "✅ 第一轮测试完成！"
 rm -rf data/incoming/* data/repos/* data/scans/* data/triage/*
 ```
 
+## 第二阶段真实测试
+
+使用真实配置，发送真实 Telegram 消息，克隆真实仓库。
+
+### 准备工作
+
+```bash
+# 确保已安装依赖
+pip3 install python-telegram-bot
+
+# 创建必要目录
+mkdir -p data/{incoming,repos,scans,triage,cases}
+```
+
+### Step 1: 配置真实 Telegram Bot
+
+1. **从 @BotFather 获取 Bot Token**
+   - 打开 Telegram，搜索 @BotFather
+   - 发送 `/newbot`，按提示创建
+   - 保存 Token（格式：`123456789:ABCdefGHIjklMNOpqrsTUVwxyz`）
+
+2. **从 @userinfobot 获取 Chat ID**
+   - 打开 Telegram，搜索 @userinfobot
+   - 发送 `/start`
+   - 保存显示的 ID（格式：`123456789`）
+
+3. **编辑配置文件**
+   ```bash
+   nano configs/telegram.json
+   ```
+   
+   修改为：
+   ```json
+   {
+     "telegram": {
+       "bot_token": "123456789:YOUR_REAL_TOKEN_HERE",
+       "chat_id": "123456789",
+       "enabled": true,
+       "send_mode": "batch",
+       "quiet_hours": {
+         "start": "23:00",
+         "end": "09:00",
+         "timezone": "Asia/Shanghai"
+       }
+     }
+   }
+   ```
+
+### Step 2: 测试 Telegram 发送（真实）
+
+```bash
+# 先用 --test 模式验证配置
+python3 scripts/send_telegram.py --test
+
+# 如果显示 "✅ Config looks valid"，则继续真实发送
+python3 scripts/send_telegram.py
+
+# 会显示：
+# - 配置校验结果
+# - 消息预览
+# - 安全确认提示
+# 输入 "yes" 后真实发送
+```
+
+**预期结果**：手机上收到 Telegram 消息。
+
+### Step 3: 真实 Clone 一个公开 Repo
+
+```bash
+# 选择一个真实的公开 repo（示例使用 OpenZeppelin Contracts）
+REPO_URL="https://github.com/OpenZeppelin/openzeppelin-contracts"
+REPO_DIR="data/repos/openzeppelin-contracts"
+
+# Dry-run 先验证
+python3 scripts/clone_repo.py \
+  --url $REPO_URL \
+  --dir $REPO_DIR
+
+# 确认无误后，执行真实 clone（加 --execute）
+python3 scripts/clone_repo.py \
+  --url $REPO_URL \
+  --dir $REPO_DIR \
+  --execute
+
+# 输出：
+# - 真实 git clone 进度
+# - repo 元数据（branch、top-level dirs、file count）
+# - 保存到 .repo_meta.json
+```
+
+### Step 4: 导入本地 Scan JSON
+
+手动创建或使用工具生成 scan 结果，放入 `data/incoming/`。
+
+**示例：创建手动 scan JSON**
+
+```bash
+cat > data/incoming/my_manual_scan.json << 'EOF'
+[
+  {
+    "check": "reentrancy-eth",
+    "title": "Reentrancy in Vault.withdraw",
+    "description": "External call before state update",
+    "file": "contracts/Vault.sol",
+    "line": 45,
+    "severity": "High"
+  },
+  {
+    "check": "access-control",
+    "title": "Missing onlyOwner on mint",
+    "description": "Function lacks access control",
+    "file": "contracts/Token.sol",
+    "line": 128,
+    "severity": "High"
+  }
+]
+EOF
+```
+
+**导入 scan 结果**
+
+```bash
+python3 scripts/ingest_scan.py \
+  --input data/incoming/my_manual_scan.json \
+  --project my-project \
+  --scanner custom
+
+# 如果格式错误，会显示清晰的错误信息：
+# - JSON 解析错误位置
+# - 格式帮助说明
+```
+
+### Step 5: 完整流程跑通
+
+```bash
+# 使用真实项目名
+PROJECT="my-project"
+
+# 1. Triage
+python3 scripts/triage_findings.py --project $PROJECT
+
+# 2. 格式化 Alert
+python3 scripts/format_alert.py --project $PROJECT
+
+# 3. 真实发送 Telegram
+python3 scripts/send_telegram.py
+# 按提示输入 "yes" 确认发送
+```
+
+**预期结果**：手机上收到格式化的 Telegram 提醒，包含：
+- 🔴 needs_review 级别 finding
+- 文件位置和行号
+- 快速判断建议
+
+### 完整命令链（真实模式）
+
+```bash
+# 配置
+PROJECT="my-audit-target"
+REPO_URL="https://github.com/example/protocol"
+
+# 执行
+python3 scripts/clone_repo.py --url $REPO_URL --dir data/repos/$PROJECT --execute && \
+python3 scripts/ingest_scan.py --input data/incoming/my_scan.json --project $PROJECT && \
+python3 scripts/triage_findings.py --project $PROJECT && \
+python3 scripts/format_alert.py --project $PROJECT && \
+python3 scripts/send_telegram.py
+
+echo "✅ 第二阶段真实测试完成！"
+```
+
+### 故障排查
+
+**Telegram 发送失败**
+- 检查 token 格式（包含冒号）
+- 检查 chat_id 是数字（可为负数，如群组）
+- 检查 enabled 设为 true
+- 检查 bot 是否已启动（向 bot 发送 /start）
+
+**Git clone 失败**
+- 检查 git 已安装：`git --version`
+- 检查 URL 可访问：`curl -I $REPO_URL`
+- 检查目录权限：`ls -la data/repos/`
+
+**JSON 格式错误**
+- 使用 `python3 -m json.tool < file.json` 验证
+- 检查逗号、引号、括号匹配
+- 查看 ingest_scan.py 给出的行号提示
+
 ## 快速开始
 
 ```bash

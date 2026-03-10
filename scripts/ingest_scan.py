@@ -3,14 +3,16 @@
 ingest_scan.py
 从本地扫描结果 JSON 读取内容，归一化为统一 finding 结构。
 
-保存到 data/scans/
-
-支持 --test 模式使用内置样本数据，无需真实扫描结果。
+支持：
+- --test 模式使用内置样本数据
+- --input 指定任意 JSON 文件（手动导入）
+- 格式校验，不匹配时给出清晰报错
 """
 
 import argparse
 import json
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -18,20 +20,20 @@ from pathlib import Path
 def parse_args():
     """解析命令行参数"""
     parser = argparse.ArgumentParser(description="Ingest scanner output")
-    parser.add_argument("--input", "-i", help="Scanner output JSON file (optional if --test)")
-    parser.add_argument("--scanner", "-s", default="slither", help="Scanner name (slither/mythril/4naly3er)")
+    parser.add_argument("--input", "-i", help="Scanner output JSON file path")
+    parser.add_argument("--scanner", "-s", default="slither", help="Scanner name (slither/mythril/4naly3er/custom)")
     parser.add_argument("--project", "-p", required=True, help="Project name")
-    parser.add_argument("--test", action="store_true", help="Use built-in test sample, ignore --input")
+    parser.add_argument("--test", action="store_true", help="Use built-in test sample")
     return parser.parse_args()
 
 
 def get_test_sample():
-    """内置测试样本数据，模拟 Slither 输出"""
+    """内置测试样本数据"""
     return {
         "results": [
             {
                 "check": "reentrancy-eth",
-                "description": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):\nExternal call to msg.sender with value before state update.\nNo ReentrancyGuard modifier found.",
+                "description": "Reentrancy in Vault.withdraw() (contracts/Vault.sol#45-52):\nExternal call to msg.sender with value before state update.",
                 "filename": "contracts/Vault.sol",
                 "lines": [45, 52],
                 "impact": "High",
@@ -39,7 +41,7 @@ def get_test_sample():
             },
             {
                 "check": "access-control",
-                "description": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):\nFunction can be called by any address. No onlyOwner or role check found.",
+                "description": "Missing access control on Bridge.mint() (contracts/Bridge.sol#128):\nFunction can be called by any address.",
                 "filename": "contracts/Bridge.sol",
                 "lines": [128],
                 "impact": "High",
@@ -47,38 +49,80 @@ def get_test_sample():
             },
             {
                 "check": "unchecked-transfer",
-                "description": "Unchecked transfer return value (contracts/Token.sol#89):\ntoken.transfer() return value not checked. Use SafeERC20 or check return value.",
+                "description": "Unchecked transfer return value (contracts/Token.sol#89)",
                 "filename": "contracts/Token.sol",
                 "lines": [89],
                 "impact": "Medium",
                 "confidence": "Medium"
-            },
-            {
-                "check": "unused-return",
-                "description": "Unused return value (contracts/Utils.sol#12):\nlow-level call return value not checked.",
-                "filename": "contracts/Utils.sol",
-                "lines": [12],
-                "impact": "Informational",
-                "confidence": "Medium"
-            },
-            {
-                "check": "reentrancy-eth",
-                "description": "Reentrancy in Lending.borrow() (contracts/Lending.sol#234-240):\nExternal call before state update.",
-                "filename": "contracts/Lending.sol",
-                "lines": [234, 240],
-                "impact": "High",
-                "confidence": "High"
-            },
-            {
-                "check": "dead-code",
-                "description": "Dead code found (contracts/Old.sol#15):\nFunction _legacyMethod() is never called.",
-                "filename": "contracts/Old.sol",
-                "lines": [15],
-                "impact": "Informational",
-                "confidence": "High"
             }
         ]
     }
+
+
+def validate_input_file(filepath):
+    """验证输入文件是否存在且可读"""
+    if not os.path.exists(filepath):
+        return False, f"File not found: {filepath}"
+    
+    if not os.path.isfile(filepath):
+        return False, f"Not a file: {filepath}"
+    
+    # 检查文件大小（防止加载过大的文件）
+    size = os.path.getsize(filepath)
+    if size > 50 * 1024 * 1024:  # 50MB
+        return False, f"File too large ({size / 1024 / 1024:.1f} MB), max 50MB"
+    
+    if size == 0:
+        return False, "File is empty"
+    
+    return True, None
+
+
+def load_json_file(filepath):
+    """加载 JSON 文件，失败时给出清晰报错"""
+    try:
+        with open(filepath, "r", encoding="utf-8") as f:
+            content = f.read()
+    except UnicodeDecodeError:
+        return None, "File encoding error (not UTF-8)"
+    except Exception as e:
+        return None, f"Cannot read file: {e}"
+    
+    try:
+        data = json.loads(content)
+        return data, None
+    except json.JSONDecodeError as e:
+        # 给出具体的 JSON 错误位置
+        line_no = content[:e.pos].count('\n') + 1
+        col_no = e.pos - content.rfind('\n', 0, e.pos)
+        return None, f"Invalid JSON at line {line_no}, column {col_no}: {e.msg}"
+    except Exception as e:
+        return None, f"JSON parse error: {e}"
+
+
+def detect_format(data):
+    """自动检测 JSON 格式类型"""
+    # Slither 格式
+    if "results" in data and isinstance(data.get("results"), list):
+        return "slither"
+    
+    # Mythril 格式
+    if "issues" in data and isinstance(data.get("issues"), list):
+        return "mythril"
+    
+    # 4naly3er 格式
+    if "findings" in data and isinstance(data.get("findings"), list):
+        return "4naly3er"
+    
+    # 已经是归一化格式
+    if "project" in data and "findings" in data and isinstance(data.get("findings"), list):
+        return "normalized"
+    
+    # 自定义格式（尝试推断）
+    if isinstance(data, list):
+        return "list"
+    
+    return "unknown"
 
 
 def parse_slither_output(data):
@@ -88,13 +132,13 @@ def parse_slither_output(data):
     for result in data.get("results", []):
         finding = {
             "scanner": "slither",
-            "check": result.get("check"),
+            "check": result.get("check", "unknown"),
             "title": result.get("description", "").split("\n")[0][:100],
             "description": result.get("description", ""),
-            "file": result.get("filename", ""),
+            "file": result.get("filename", "unknown"),
             "line": result.get("lines", [0])[0] if result.get("lines") else 0,
-            "severity": result.get("impact", "informational"),
-            "confidence": "observation",  # 默认保守
+            "severity": result.get("impact", "informational").lower(),
+            "confidence": "observation",
             "raw": result
         }
         findings.append(finding)
@@ -102,20 +146,58 @@ def parse_slither_output(data):
     return findings
 
 
-def normalize_findings(input_path, scanner_name, test_mode=False):
-    """归一化 finding 结构"""
-    if test_mode:
-        data = get_test_sample()
-        print(f"🧪 TEST MODE: Using built-in sample data")
-    else:
-        with open(input_path, "r") as f:
-            data = json.load(f)
+def parse_generic_list(data_list):
+    """解析通用列表格式"""
+    findings = []
     
-    if scanner_name == "slither":
+    for i, item in enumerate(data_list):
+        if not isinstance(item, dict):
+            continue
+        
+        finding = {
+            "scanner": "custom",
+            "check": item.get("check", item.get("type", "unknown")),
+            "title": item.get("title", item.get("description", f"Finding #{i}"))[:100],
+            "description": item.get("description", item.get("message", "")),
+            "file": item.get("file", item.get("filename", item.get("path", "unknown"))),
+            "line": item.get("line", item.get("lines", 0)),
+            "severity": item.get("severity", item.get("impact", "unknown")).lower(),
+            "confidence": "observation",
+            "raw": item
+        }
+        findings.append(finding)
+    
+    return findings
+
+
+def normalize_findings(data, scanner_name, detected_format):
+    """归一化 finding 结构"""
+    
+    if detected_format == "slither":
         return parse_slither_output(data)
+    
+    elif detected_format == "normalized":
+        # 已经是归一化格式
+        return data.get("findings", [])
+    
+    elif detected_format == "list":
+        return parse_generic_list(data)
+    
+    elif detected_format == "unknown":
+        # 尝试从任意格式提取
+        print(f"⚠️  Unknown format, attempting generic extraction...")
+        
+        # 如果顶层是 dict，尝试找列表字段
+        for key, value in data.items():
+            if isinstance(value, list) and len(value) > 0 and isinstance(value[0], dict):
+                print(f"   Found potential findings in field: {key}")
+                return parse_generic_list(value)
+        
+        # 如果没有找到，报错
+        raise ValueError(f"Cannot detect findings format. Expected fields: results, issues, findings, or a list")
+    
     else:
-        print(f"⚠️  Parser for {scanner_name} not implemented yet")
-        return []
+        raise ValueError(f"Parser for {detected_format} not implemented")
 
 
 def save_normalized(findings, project_name, output_dir="data/scans"):
@@ -138,53 +220,112 @@ def save_normalized(findings, project_name, output_dir="data/scans"):
     return output_path
 
 
+def print_format_help():
+    """打印格式帮助信息"""
+    print("\n📖 Supported JSON Formats:")
+    print("-" * 50)
+    print("1. Slither format:")
+    print('   {"results": [{"check": "...", "description": "...", ...}]}')
+    print()
+    print("2. Generic list:")
+    print('   [{"title": "...", "file": "...", "line": 123, ...}]')
+    print()
+    print("3. Normalized format:")
+    print('   {"project": "...", "findings": [...]}')
+    print()
+    print("Required fields per finding:")
+    print("   - check/title/type (identifier)")
+    print("   - file/path/filename (location)")
+    print("   - line/lines (optional, number)")
+    print("   - severity/impact (optional, string)")
+
+
 def main():
     """主函数"""
     args = parse_args()
     
     print("📥 Ingest Scan Results")
-    print("-" * 40)
-    
-    # 1. 检查输入文件（如果不是 test 模式）
-    if not args.test:
-        if not args.input:
-            print("❌ --input required (or use --test for sample data)")
-            return 1
-        if not os.path.exists(args.input):
-            print(f"❌ Input file not found: {args.input}")
-            print(f"   Use --test to run with sample data")
-            return 1
-        print(f"📄 Input: {args.input}")
-    
-    print(f"🔧 Scanner: {args.scanner}")
+    print("-" * 50)
     print(f"📁 Project: {args.project}")
     
+    # 1. 确定数据源
+    if args.test:
+        print("🧪 TEST MODE: Using built-in sample data")
+        data = get_test_sample()
+        input_source = "test_sample"
+        detected_format = "slither"
+        
+    elif args.input:
+        print(f"📄 Input file: {args.input}")
+        
+        # 验证文件
+        valid, error = validate_input_file(args.input)
+        if not valid:
+            print(f"❌ {error}")
+            print()
+            print("💡 Tip: Put your scan JSON in data/incoming/ and use:")
+            print(f"   --input data/incoming/your_scan.json")
+            return 1
+        
+        # 加载 JSON
+        data, error = load_json_file(args.input)
+        if data is None:
+            print(f"❌ {error}")
+            print_format_help()
+            return 1
+        
+        input_source = args.input
+        
+        # 自动检测格式
+        detected_format = detect_format(data)
+        print(f"🔍 Detected format: {detected_format}")
+        
+    else:
+        print("❌ No input specified")
+        print()
+        print("Usage:")
+        print("  --input <file.json>  # Import from file")
+        print("  --test               # Use sample data")
+        print()
+        print("💡 To import a manual scan:")
+        print("  1. Copy your scan JSON to data/incoming/my_scan.json")
+        print("  2. Run: python3 scripts/ingest_scan.py --input data/incoming/my_scan.json --project my_project")
+        return 1
+    
     # 2. 解析并归一化
+    print(f"\n🔄 Normalizing findings...")
     try:
-        findings = normalize_findings(args.input, args.scanner, test_mode=args.test)
+        findings = normalize_findings(data, args.scanner, detected_format)
         print(f"✅ Parsed {len(findings)} findings")
+    except ValueError as e:
+        print(f"❌ Format error: {e}")
+        print_format_help()
+        return 1
     except Exception as e:
         print(f"❌ Parse error: {e}")
         return 1
     
-    # 3. 保存
-    output_path = save_normalized(findings, args.project)
-    print(f"💾 Saved to: {output_path}")
+    if not findings:
+        print("⚠️  No findings found in input")
+        return 0
     
-    # 4. 摘要
-    if findings:
-        print("-" * 40)
-        print("Finding types:")
-        from collections import Counter
-        checks = Counter(f["check"] for f in findings)
-        for check, count in checks.most_common(5):
-            print(f"  • {check}: {count}")
-        
-        # Severity breakdown
-        print("\nSeverity breakdown:")
-        severities = Counter(f["severity"] for f in findings)
-        for sev, count in severities.most_common():
-            print(f"  • {sev}: {count}")
+    # 3. 摘要
+    print("\n📊 Finding summary:")
+    from collections import Counter
+    
+    checks = Counter(f.get("check", "unknown") for f in findings)
+    print("   By check:")
+    for check, count in checks.most_common(5):
+        print(f"      {check}: {count}")
+    
+    severities = Counter(f.get("severity", "unknown") for f in findings)
+    print("   By severity:")
+    for sev, count in severities.most_common():
+        print(f"      {sev}: {count}")
+    
+    # 4. 保存
+    output_path = save_normalized(findings, args.project)
+    print(f"\n💾 Saved to: {output_path}")
     
     print(f"\n📌 Next step: Run triage_findings.py --project {args.project}")
     return 0
