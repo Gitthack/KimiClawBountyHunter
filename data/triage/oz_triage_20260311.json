@@ -1,0 +1,68 @@
+{
+  "project": "oz",
+  "generated_at": "2026-03-11T10:53:35.516132",
+  "stats": {
+    "total_raw": 1101,
+    "after_noise_filter": 114,
+    "needs_review": 0,
+    "candidate": 0,
+    "observation": 3,
+    "output_top": 3
+  },
+  "triage_items": [
+    {
+      "case_id": "CASE-OZ-20260311-001-2173",
+      "rank": 1,
+      "title": "TimelockController._execute(address,uint256,bytes) (contracts/governance/TimelockController.sol#410-",
+      "location": "data/repos/oz/contracts/governance/TimelockController.sol:410",
+      "confidence": "observation",
+      "severity": "high",
+      "quick_judge": "NO\uff08\u53ef\u80fd\u662f\u8bbe\u8ba1\uff09",
+      "score": 36,
+      "score_breakdown": {
+        "base_score": 80,
+        "protocol_weight": 0.5,
+        "protocol_type": "library",
+        "check_weight": 1.3,
+        "file_weight": 0.7,
+        "final_score": 36
+      }
+    },
+    {
+      "case_id": "CASE-OZ-20260311-002-26ae",
+      "rank": 2,
+      "title": "Governor._executeOperations(uint256,address[],uint256[],bytes[],bytes32) (contracts/governance/Gover",
+      "location": "data/repos/oz/contracts/governance/Governor.sol:435",
+      "confidence": "observation",
+      "severity": "high",
+      "quick_judge": "NO\uff08\u53ef\u80fd\u662f\u8bbe\u8ba1\uff09",
+      "score": 31,
+      "score_breakdown": {
+        "base_score": 80,
+        "protocol_weight": 0.5,
+        "protocol_type": "library",
+        "check_weight": 1.3,
+        "file_weight": 0.6,
+        "final_score": 31
+      }
+    },
+    {
+      "case_id": "CASE-OZ-20260311-003-1109",
+      "rank": 3,
+      "title": "Governor.relay(address,uint256,bytes) (contracts/governance/Governor.sol#657-660) sends eth to arbit",
+      "location": "data/repos/oz/contracts/governance/Governor.sol:657",
+      "confidence": "observation",
+      "severity": "high",
+      "quick_judge": "NO\uff08\u53ef\u80fd\u662f\u8bbe\u8ba1\uff09",
+      "score": 31,
+      "score_breakdown": {
+        "base_score": 80,
+        "protocol_weight": 0.5,
+        "protocol_type": "library",
+        "check_weight": 1.3,
+        "file_weight": 0.6,
+        "final_score": 31
+      }
+    }
+  ]
+}

@@ -179,7 +179,106 @@ def analyze_triage(date_str):
     }
 
 
+def analyze_score_stats(date_str):
+    """分析当日评分统计"""
+    case_files = find_files_by_date("data/cases", "_cases_", date_str)
+    
+    all_scores = []
+    top_target = None
+    
+    for case_file in case_files:
+        case_data = load_json_file(case_file)
+        if not case_data:
+            continue
+        
+        cases = case_data.get("cases", [])
+        project = case_data.get("project", "unknown")
+        
+        for case in cases:
+            score = case.get("score", 0)
+            all_scores.append(score)
+            
+            # 跟踪最高分的 target
+            if not top_target or score > top_target["score"]:
+                top_target = {
+                    "project": project,
+                    "case_id": case.get("case_id"),
+                    "title": case.get("title", "")[:60],
+                    "score": score,
+                    "confidence": case.get("confidence"),
+                    "location": case.get("location")
+                }
+    
+    if not all_scores:
+        return None
+    
+    return {
+        "avg_top_score": sum(all_scores) / len(all_scores),
+        "max_score": max(all_scores),
+        "min_score": min(all_scores),
+        "highest_score_target": top_target
+    }
+
+
+def analyze_last_3_days_protocols(date_str):
+    """分析最近 3 天最常出现的 protocol_type"""
+    target_date = datetime.strptime(date_str, "%Y%m%d")
+    protocol_counts = Counter()
+    
+    for i in range(3):
+        check_date = (target_date - timedelta(days=i)).strftime("%Y%m%d")
+        queue_files = find_files_by_date("data/incoming", "targets_queue_", check_date)
+        
+        for queue_file in queue_files:
+            queue_data = load_json_file(queue_file)
+            if queue_data:
+                stats = queue_data.get("stats", {})
+                protocols = stats.get("by_protocol_type", {})
+                for proto, count in protocols.items():
+                    protocol_counts[proto] += count
+    
+    return dict(protocol_counts.most_common())
+
+
+def analyze_last_3_days_false_positives(date_str):
+    """分析最近 3 天 false positive 最多的 check"""
+    target_date = datetime.strptime(date_str, "%Y%m%d")
+    fp_by_check = Counter()
+    
+    for i in range(3):
+        check_date = (target_date - timedelta(days=i)).strftime("%Y%m%d")
+        case_files = find_files_by_date("data/cases", "_cases_", check_date)
+        
+        for case_file in case_files:
+            case_data = load_json_file(case_file)
+            if case_data:
+                cases = case_data.get("cases", [])
+                for case in cases:
+                    if case.get("status") == "false_positive":
+                        check = case.get("check", "unknown")
+                        fp_by_check[check] += 1
+    
+    return dict(fp_by_check.most_common(5))
+
+
 def analyze_noise_registry():
+    """分析 noise registry"""
+    registry_path = "data/cases/noise_registry.json"
+    
+    if not os.path.exists(registry_path):
+        return {"total_noise_patterns": 0}
+    
+    registry = load_json_file(registry_path)
+    if not registry:
+        return {"total_noise_patterns": 0}
+    
+    entries = registry.get("entries", [])
+    
+    return {
+        "total_noise_patterns": len(entries),
+        "noise_by_project": Counter(e.get("project") for e in entries),
+        "noise_by_check": Counter(e.get("check") for e in entries).most_common(5)
+    }
     """分析 noise registry"""
     registry_path = "data/cases/noise_registry.json"
     
@@ -292,6 +391,57 @@ def generate_markdown_summary(summary_data, date_str):
     md += """
 ---
 
+## 📊 Score Statistics
+
+"""
+    
+    score_stats = summary_data.get("score_stats", {})
+    if score_stats:
+        md += f"""**Average Top Score**: {score_stats.get('avg_top_score', 0):.0f}
+**Highest Score**: {score_stats.get('max_score', 0)}
+
+### Highest Score Target
+
+"""
+        top_target = score_stats.get("highest_score_target")
+        if top_target:
+            md += f"""- **Project**: {top_target['project']}
+- **Title**: {top_target['title']}
+- **Score**: {top_target['score']}
+- **Confidence**: {top_target['confidence']}
+- **Location**: `{top_target['location']}`
+"""
+    else:
+        md += "*No score data available*\n"
+    
+    md += """
+---
+
+## 📈 Trends (Last 3 Days)
+
+### Protocol Type Distribution
+
+"""
+    
+    trends = summary_data.get("trends", {})
+    protocols = trends.get("last_3_days_protocols", {})
+    if protocols:
+        for protocol, count in protocols.items():
+            md += f"- {protocol}: {count}\n"
+    else:
+        md += "*No data*\n"
+    
+    md += "\n### Most False Positive Checks\n\n"
+    fp_checks = trends.get("last_3_days_false_positives", {})
+    if fp_checks:
+        for check, count in fp_checks.items():
+            md += f"- {check}: {count}\n"
+    else:
+        md += "*No false positives recorded*\n"
+    
+    md += """
+---
+
 ## 💡 Insights
 
 ### Value Indicators
@@ -341,6 +491,15 @@ def main():
     print("   📚 Noise registry...")
     noise_stats = analyze_noise_registry()
     
+    print("   📊 Score stats...")
+    score_stats = analyze_score_stats(date_str)
+    
+    print("   📈 Last 3 days protocols...")
+    last_3d_protocols = analyze_last_3_days_protocols(date_str)
+    
+    print("   📉 Last 3 days false positives...")
+    last_3d_fp = analyze_last_3_days_false_positives(date_str)
+    
     # 构建摘要
     summary_data = {
         "date": date_str,
@@ -348,7 +507,12 @@ def main():
         "target_stats": target_stats or {},
         "case_stats": case_stats or {},
         "triage_stats": triage_stats or {},
-        "noise_stats": noise_stats or {}
+        "noise_stats": noise_stats or {},
+        "score_stats": score_stats or {},
+        "trends": {
+            "last_3_days_protocols": last_3d_protocols,
+            "last_3_days_false_positives": last_3d_fp
+        }
     }
     
     # 保存 JSON
@@ -380,6 +544,16 @@ def main():
     
     if triage_stats:
         print(f"\n   Deprioritized: {triage_stats.get('deprioritized_count', 0)}")
+    
+    if score_stats:
+        print(f"\n   Score Stats:")
+        print(f"      - Avg top score: {score_stats.get('avg_top_score', 0):.0f}")
+        print(f"      - Highest: {score_stats.get('max_score', 0)}")
+        if score_stats.get('highest_score_target'):
+            print(f"      - Top target: {score_stats['highest_score_target']['project']}")
+    
+    if last_3d_protocols:
+        print(f"\n   Top Protocol (3d): {list(last_3d_protocols.keys())[0] if last_3d_protocols else 'N/A'}")
     
     print("\n📌 View full report:")
     print(f"   cat {md_path}")

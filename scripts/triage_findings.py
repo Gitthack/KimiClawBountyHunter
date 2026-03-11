@@ -44,7 +44,125 @@ def generate_case_id(project, finding, index):
     return case_id
 
 
+def load_scoring_rules(rules_path="configs/scoring_rules.json"):
+    """加载 Protocol-Aware Scoring 规则"""
+    if not os.path.exists(rules_path):
+        # 返回默认权重
+        return {
+            "protocol_weights": {"default": 1.0},
+            "check_weights": {"default": 1.0},
+            "file_path_weights": {"default": 1.0}
+        }
+    
+    try:
+        with open(rules_path, "r") as f:
+            return json.load(f)
+    except:
+        return {
+            "protocol_weights": {"default": 1.0},
+            "check_weights": {"default": 1.0},
+            "file_path_weights": {"default": 1.0}
+        }
+
+
 def load_noise_registry(noise_path="data/cases/noise_registry.json"):
+    """加载噪音登记簿"""
+    if not os.path.exists(noise_path):
+        return {}
+    
+    try:
+        with open(noise_path, "r") as f:
+            data = json.load(f)
+        
+        # 构建查找字典
+        noise_map = {}
+        for entry in data.get("entries", []):
+            key = f"{entry.get('project')}:{entry.get('file')}:{entry.get('title')}"
+            noise_map[key] = entry
+            
+            # 也支持模糊匹配（只匹配文件和 check）
+            fuzzy_key = f"{entry.get('project')}:{entry.get('file')}:{entry.get('check')}"
+            if fuzzy_key not in noise_map:
+                noise_map[fuzzy_key] = entry
+        
+        return noise_map
+    except:
+        return {}
+
+
+def detect_protocol_type(project_name, findings):
+    """根据项目名称和 findings 检测协议类型"""
+    name_lower = project_name.lower()
+    
+    # 从项目名称推断
+    if any(x in name_lower for x in ["openzeppelin", "solmate", "prb-math", "oz"]):
+        return "library"
+    if any(x in name_lower for x in ["aave", "compound", "morpho", "liquity"]):
+        return "lending"
+    if any(x in name_lower for x in ["uniswap", "sushiswap", "pancake", "curve", "balancer"]):
+        return "dex"
+    if any(x in name_lower for x in ["wormhole", "layerzero", "axelar", "multichain", "hop"]):
+        return "bridge"
+    if any(x in name_lower for x in ["yearn", "convex", "beefy", "harvest", "alpaca"]):
+        return "vault"
+    if any(x in name_lower for x in ["snapshot", "tally", "governor"]):
+        return "governance"
+    if any(x in name_lower for x in ["chainlink", "pyth", "band"]):
+        return "oracle"
+    if any(x in name_lower for x in ["stargate", "lido", "rocketpool", "eigenlayer"]):
+        return "staking"
+    
+    # 从文件路径推断
+    if findings:
+        for f in findings[:10]:  # 检查前10个 finding
+            file_path = f.get("file", "").lower()
+            if any(x in file_path for x in ["vault", "strategy"]):
+                return "vault"
+            if any(x in file_path for x in ["pool", "amm", "swap", "router"]):
+                return "dex"
+            if any(x in file_path for x in ["bridge", "gateway", "crosschain"]):
+                return "bridge"
+            if any(x in file_path for x in ["lending", "borrow", "loan"]):
+                return "lending"
+            if any(x in file_path for x in ["oracle", "price"]):
+                return "oracle"
+    
+    return "default"
+
+
+def compute_protocol_weight(protocol_type, scoring_rules):
+    """计算协议类型权重"""
+    weights = scoring_rules.get("protocol_weights", {})
+    return weights.get(protocol_type, weights.get("default", 1.0))
+
+
+def compute_check_weight(check_name, scoring_rules):
+    """计算 Slither check 权重"""
+    weights = scoring_rules.get("check_weights", {})
+    check_lower = check_name.lower()
+    
+    # 精确匹配
+    if check_lower in weights:
+        return weights[check_lower]
+    
+    # 前缀匹配
+    for key, weight in weights.items():
+        if key in check_lower or check_lower in key:
+            return weight
+    
+    return weights.get("default", 1.0)
+
+
+def compute_file_weight(file_path, scoring_rules):
+    """计算文件路径权重"""
+    weights = scoring_rules.get("file_path_weights", {})
+    path_lower = file_path.lower()
+    
+    for keyword, weight in weights.items():
+        if keyword in path_lower:
+            return weight
+    
+    return weights.get("default", 1.0)
     """加载噪音登记簿"""
     if not os.path.exists(noise_path):
         return {}
@@ -165,17 +283,19 @@ def determine_confidence(finding):
     return "observation"
 
 
-def score_finding(finding, project, noise_registry, deprioritize=True):
-    """为 finding 打分 - 支持基于噪音的降权"""
-    score = 0
+def score_finding(finding, project, noise_registry, scoring_rules, protocol_type, deprioritize=True):
+    """为 finding 打分 - 支持 Protocol-Aware Scoring"""
     deprioritize_info = None
+    score_breakdown = {}
+    
+    # 1. 基础分数（base_score）
+    base_score = 0
     
     # 检查是否是已知噪音
     if deprioritize and noise_registry:
         is_noise, noise_entry = is_known_noise(finding, project, noise_registry)
         if is_noise:
-            # 降权但不删除：减去固定分数
-            score -= 500
+            base_score -= 500
             deprioritize_info = {
                 "reason": "Known false positive from noise registry",
                 "first_marked": noise_entry.get("first_marked_at"),
@@ -188,7 +308,8 @@ def score_finding(finding, project, noise_registry, deprioritize=True):
         "candidate": 100,
         "observation": 0
     }
-    score += confidence_scores.get(determine_confidence(finding), 0)
+    confidence = determine_confidence(finding)
+    base_score += confidence_scores.get(confidence, 0)
     
     # severity 权重
     severity_scores = {
@@ -197,17 +318,38 @@ def score_finding(finding, project, noise_registry, deprioritize=True):
         "low": 5,
         "informational": 0
     }
-    score += severity_scores.get(finding.get("severity", "").lower(), 0)
+    base_score += severity_scores.get(finding.get("severity", "").lower(), 0)
     
     # 涉及资金的 bonus
     money_keywords = ["transfer", "withdraw", "mint", "burn", "send", "call{value}"]
     title_and_desc = f"{finding.get('title', '')} {finding.get('description', '')}".lower()
     for kw in money_keywords:
         if kw in title_and_desc:
-            score += 30
+            base_score += 30
             break
     
-    return score, deprioritize_info
+    score_breakdown["base_score"] = base_score
+    
+    # 2. Protocol weight
+    protocol_weight = compute_protocol_weight(protocol_type, scoring_rules)
+    score_breakdown["protocol_weight"] = protocol_weight
+    score_breakdown["protocol_type"] = protocol_type
+    
+    # 3. Check weight
+    check_name = finding.get("check", "")
+    check_weight = compute_check_weight(check_name, scoring_rules)
+    score_breakdown["check_weight"] = check_weight
+    
+    # 4. File path weight
+    file_path = finding.get("file", "")
+    file_weight = compute_file_weight(file_path, scoring_rules)
+    score_breakdown["file_weight"] = file_weight
+    
+    # 5. 最终分数计算
+    final_score = int(base_score * protocol_weight * check_weight * file_weight)
+    score_breakdown["final_score"] = final_score
+    
+    return final_score, deprioritize_info, score_breakdown
 
 
 def filter_noise(findings):
@@ -237,7 +379,7 @@ def filter_noise(findings):
     return filtered
 
 
-def generate_case(finding, project, rank, score, deprioritize_info=None):
+def generate_case(finding, project, rank, score, score_breakdown, deprioritize_info=None):
     """生成 case 条目"""
     confidence = determine_confidence(finding)
     case_id = generate_case_id(project, finding, rank)
@@ -268,8 +410,9 @@ def generate_case(finding, project, rank, score, deprioritize_info=None):
         "quick_judge": quick_judges.get(confidence, "CHECK"),
         "confidence": confidence,
         "severity": finding.get("severity", "unknown"),
-        "status": "open",  # open, false_positive, needs_review, monitoring, closed
+        "status": "open",
         "score": score,
+        "score_breakdown": score_breakdown,
         "created_at": datetime.now().isoformat(),
         "updated_at": datetime.now().isoformat(),
         "notes": "",
@@ -365,7 +508,14 @@ def main():
         print("⚠️  No findings to triage")
         return 0
     
-    # 3. 加载噪音登记簿
+    # 3. 加载评分规则和协议类型检测
+    print("\n📚 Loading scoring rules...")
+    scoring_rules = load_scoring_rules()
+    protocol_type = detect_protocol_type(args.project, all_findings)
+    print(f"   Detected protocol type: {protocol_type}")
+    print(f"   Protocol weight: {compute_protocol_weight(protocol_type, scoring_rules)}")
+    
+    # 4. 加载噪音登记簿
     noise_registry = {}
     if not args.no_deprioritize:
         print("\n📚 Loading noise registry...")
@@ -375,30 +525,33 @@ def main():
         else:
             print("   No noise registry found (will create on first false_positive)")
     
-    # 4. 过滤噪音
+    # 5. 过滤噪音
     print("\n🧹 Filtering noise...")
     filtered = filter_noise(all_findings)
     print(f"   After noise filter: {len(filtered)} (dropped {len(all_findings) - len(filtered)})")
     
-    # 5. 去重
+    # 6. 去重
     print("\n🔍 Deduplicating...")
     deduped = deduplicate_findings(filtered)
     print(f"   After dedup: {len(deduped)} (removed {len(filtered) - len(deduped)} duplicates)")
     
-    # 6. 打分排序（带降权）
-    print("\n📊 Scoring and ranking...")
+    # 7. Protocol-Aware 打分排序
+    print("\n📊 Scoring and ranking (Protocol-Aware)...")
+    print(f"   Protocol: {protocol_type} (weight: {compute_protocol_weight(protocol_type, scoring_rules)})")
     if noise_registry:
         print("   (Known false positives will be deprioritized)")
     
     scored = []
     for finding in deduped:
-        score, dep_info = score_finding(finding, args.project, noise_registry, not args.no_deprioritize)
+        score, dep_info, score_breakdown = score_finding(
+            finding, args.project, noise_registry, scoring_rules, protocol_type, not args.no_deprioritize
+        )
         confidence = determine_confidence(finding)
-        scored.append((finding, score, confidence, dep_info))
+        scored.append((finding, score, confidence, dep_info, score_breakdown))
     
     scored.sort(key=lambda x: (x[1], x[2]), reverse=True)
     
-    # 7. 选择前 N 条并生成 cases
+    # 8. 选择前 N 条并生成 cases
     print("\n" + "=" * 60)
     print(f"🎯 TOP {args.top} FINDINGS & CASES")
     print("=" * 60)
@@ -407,12 +560,12 @@ def main():
     triage_items = []
     deprioritized_count = 0
     
-    for rank, (finding, score, confidence, dep_info) in enumerate(scored[:args.top], 1):
+    for rank, (finding, score, confidence, dep_info, score_breakdown) in enumerate(scored[:args.top], 1):
         # 生成 case
-        case = generate_case(finding, args.project, rank, score, dep_info)
+        case = generate_case(finding, args.project, rank, score, score_breakdown, dep_info)
         cases.append(case)
         
-        # 同时生成 triage item（兼容旧格式）
+        # 同时生成 triage item（包含 score_breakdown）
         triage_item = {
             "case_id": case["case_id"],
             "rank": rank,
@@ -421,7 +574,8 @@ def main():
             "confidence": case["confidence"],
             "severity": case["severity"],
             "quick_judge": case["quick_judge"],
-            "score": score
+            "score": score,
+            "score_breakdown": score_breakdown
         }
         triage_items.append(triage_item)
         
@@ -430,6 +584,7 @@ def main():
         print(f"\n{rank}. {emoji} [{confidence.upper()}] Score: {score}")
         print(f"   🆔 Case ID: {case['case_id']}")
         print(f"   📍 {case['title'][:60]}...")
+        print(f"   🔢 Base: {score_breakdown['base_score']} × Proto: {score_breakdown['protocol_weight']} × Check: {score_breakdown['check_weight']} × File: {score_breakdown['file_weight']}")
         print(f"   👉 Quick judge: {case['quick_judge']}")
         
         if dep_info:

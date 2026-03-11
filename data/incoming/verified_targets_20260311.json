@@ -1,0 +1,1831 @@
+{
+  "generated_at": "2026-03-11T17:23:09.718161",
+  "source_filter": "github",
+  "total_verified": 71,
+  "by_status": {
+    "weak": 65,
+    "reject": 6
+  },
+  "by_action": {
+    "manual_review": 65,
+    "skip": 6
+  },
+  "verified_targets": [
+    {
+      "project": "1inchprotocol",
+      "repo_url": "https://github.com/1inch/1inchProtocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 615,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717054"
+    },
+    {
+      "project": "protocol",
+      "repo_url": "https://github.com/enzymefinance/protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 522,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717091"
+    },
+    {
+      "project": "security-blockchains-toolkit",
+      "repo_url": "https://github.com/cypherpunk-symposium/security-blockchains-toolkit",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 274,
+      "scope_status": "reject",
+      "status_reason": "insufficient signals",
+      "official_score": 35,
+      "relevance_score": 0,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "deny keywords: ['toolkit', 'tool']",
+        "has relevant description"
+      ],
+      "recommended_action": "skip",
+      "verified_at": "2026-03-11T17:23:09.717115"
+    },
+    {
+      "project": "fuzzydefi",
+      "repo_url": "https://github.com/0xNazgul/fuzzydefi",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 196,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717130"
+    },
+    {
+      "project": "aave-flashloan-using-solidity",
+      "repo_url": "https://github.com/PavanAnanthSharma/Aave-FlashLoan-using-solidity",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 128,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['aave']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717158"
+    },
+    {
+      "project": "faillapop",
+      "repo_url": "https://github.com/Faillapop/faillapop",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 148,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717170"
+    },
+    {
+      "project": "solidity",
+      "repo_url": "https://github.com/Coinsult/solidity",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 96,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717185"
+    },
+    {
+      "project": "oa",
+      "repo_url": "https://github.com/0xLanterns/OA",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 96,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717194"
+    },
+    {
+      "project": "candide-contracts",
+      "repo_url": "https://github.com/candidelabs/candide-contracts",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 77,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717210"
+    },
+    {
+      "project": "llmsmartaudittool",
+      "repo_url": "https://github.com/LLMAudit/LLMSmartAuditTool",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 57,
+      "scope_status": "reject",
+      "status_reason": "insufficient signals",
+      "official_score": 35,
+      "relevance_score": 0,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "deny keywords: ['tool']",
+        "has relevant description"
+      ],
+      "recommended_action": "skip",
+      "verified_at": "2026-03-11T17:23:09.717226"
+    },
+    {
+      "project": "mellow-vaults",
+      "repo_url": "https://github.com/mellow-finance/mellow-vaults",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 80,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['vault']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717241"
+    },
+    {
+      "project": "yearn-starter-pack",
+      "repo_url": "https://github.com/yearn/yearn-starter-pack",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 58,
+      "scope_status": "reject",
+      "status_reason": "insufficient signals",
+      "official_score": 35,
+      "relevance_score": 0,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "deny keywords: ['starter', 'starter-pack']",
+        "prefer keywords: ['yearn']",
+        "has relevant description"
+      ],
+      "recommended_action": "skip",
+      "verified_at": "2026-03-11T17:23:09.717256"
+    },
+    {
+      "project": "vault-fun",
+      "repo_url": "https://github.com/shortdoom/vault-fun",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 52,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 35,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['vault']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717268"
+    },
+    {
+      "project": "zkbridge-lightclient",
+      "repo_url": "https://github.com/TusimaNetwork/zkBridge-lightClient",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 23,
+      "scope_status": "reject",
+      "status_reason": "insufficient signals",
+      "official_score": 35,
+      "relevance_score": 0,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "deny keywords: ['cli']",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "skip",
+      "verified_at": "2026-03-11T17:23:09.717282"
+    },
+    {
+      "project": "denft",
+      "repo_url": "https://github.com/debridge-finance/denft",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 19,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717293"
+    },
+    {
+      "project": "standard",
+      "repo_url": "https://github.com/luxfi/standard",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 12,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717305"
+    },
+    {
+      "project": "bridge-contracts",
+      "repo_url": "https://github.com/eniac-x-labs/bridge-contracts",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 7,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717317"
+    },
+    {
+      "project": "gas-lz-contracts",
+      "repo_url": "https://github.com/gasdotzip/gas-lz-contracts",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 7,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717340"
+    },
+    {
+      "project": "alba-protocol",
+      "repo_url": "https://github.com/ALBA-blockchain/ALBA-Protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 4,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717353"
+    },
+    {
+      "project": "astria-bridge-contracts",
+      "repo_url": "https://github.com/astriaorg/astria-bridge-contracts",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 3,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717365"
+    },
+    {
+      "project": "alba-bridge",
+      "repo_url": "https://github.com/scaffino/Alba-Bridge",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 3,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717381"
+    },
+    {
+      "project": "buddle-protocol",
+      "repo_url": "https://github.com/buddle-finance/buddle-protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 2,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717397"
+    },
+    {
+      "project": "defiprotocol_crosschain_tokens_transfer",
+      "repo_url": "https://github.com/anuragShingare30/DeFiProtocol_CrossChain_Tokens_Transfer",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 2,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 55,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol', 'token']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717418"
+    },
+    {
+      "project": "titanance",
+      "repo_url": "https://github.com/BrayenR28/titanance",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 2,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 20,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717429"
+    },
+    {
+      "project": "smart-contracts",
+      "repo_url": "https://github.com/GhoBridge/smart-contracts",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 2,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 20,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717441"
+    },
+    {
+      "project": "bridge",
+      "repo_url": "https://github.com/cozyxiong/Bridge",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717452"
+    },
+    {
+      "project": "aztec-bridge",
+      "repo_url": "https://github.com/punnkam/aztec-bridge",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717463"
+    },
+    {
+      "project": "based-bridge",
+      "repo_url": "https://github.com/SatsBridge/based-bridge",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717474"
+    },
+    {
+      "project": "jep-erc-bridge",
+      "repo_url": "https://github.com/hjs-eth/jep-erc-bridge",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717486"
+    },
+    {
+      "project": "wormhole-nft-bridge",
+      "repo_url": "https://github.com/pmpwith2i/wormhole-nft-bridge",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717498"
+    },
+    {
+      "project": "yono-chain-liquidity-protocol",
+      "repo_url": "https://github.com/makoyamacintosh/YONO-Chain-Liquidity-Protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "reject",
+      "status_reason": "insufficient signals",
+      "official_score": 35,
+      "relevance_score": 15,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "deny keywords: ['ui']",
+        "prefer keywords: ['protocol', 'liquidity']",
+        "has relevant description"
+      ],
+      "recommended_action": "skip",
+      "verified_at": "2026-03-11T17:23:09.717523"
+    },
+    {
+      "project": "bifrost-tokens",
+      "repo_url": "https://github.com/re-al-Foundation/bifrost-tokens",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['token']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717540"
+    },
+    {
+      "project": "terahub",
+      "repo_url": "https://github.com/terablockchain/terahub",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717556"
+    },
+    {
+      "project": "optiswap",
+      "repo_url": "https://github.com/Samuel1505/OptiSwap",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['swap']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717567"
+    },
+    {
+      "project": "metric-token",
+      "repo_url": "https://github.com/MetricsDAO/metric-token",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['token']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717578"
+    },
+    {
+      "project": "cctp-v2-gelato",
+      "repo_url": "https://github.com/gelatodigital/cctp-v2-gelato",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 20,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717590"
+    },
+    {
+      "project": "cross-chain-rebase-token",
+      "repo_url": "https://github.com/Kalsito1017/Cross-Chain-Rebase-Token",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 1,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 55,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['token', 'rebase']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717605"
+    },
+    {
+      "project": "btc-evm-bridge-contracts",
+      "repo_url": "https://github.com/TeleportDAO/btc-evm-bridge-contracts",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 0,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717618"
+    },
+    {
+      "project": "bridge-usdt",
+      "repo_url": "https://github.com/ICPLAZA-org/bridge-usdt",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 0,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717629"
+    },
+    {
+      "project": "bridge-protocol",
+      "repo_url": "https://github.com/lynnz1/Bridge-Protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 0,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 50,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge', 'protocol']"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717643"
+    },
+    {
+      "project": "metabridge-protocol",
+      "repo_url": "https://github.com/riyadhakse52-maker/MetaBridge-Protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 0,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 50,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge', 'protocol']"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717658"
+    },
+    {
+      "project": "bridge",
+      "repo_url": "https://github.com/addis-org/bridge",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 0,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['bridge']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717669"
+    },
+    {
+      "project": "teller-protocol-v1",
+      "repo_url": "https://github.com/teller-protocol/teller-protocol-v1",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 106,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717681"
+    },
+    {
+      "project": "generalized-lending-protocol",
+      "repo_url": "https://github.com/JetJadeja/generalized-lending-protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 93,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 55,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol', 'lending']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717701"
+    },
+    {
+      "project": "joe-lending",
+      "repo_url": "https://github.com/lfj-gg/joe-lending",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 62,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['lending']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717714"
+    },
+    {
+      "project": "ajna-core",
+      "repo_url": "https://github.com/ajna-finance/ajna-core",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 40,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['core']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717726"
+    },
+    {
+      "project": "arcadia-lending",
+      "repo_url": "https://github.com/arcadia-finance/arcadia-lending",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 36,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 35,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['lending']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717738"
+    },
+    {
+      "project": "scream-protocol",
+      "repo_url": "https://github.com/Scream-Finance/scream-protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 26,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717751"
+    },
+    {
+      "project": "morpho-blue-bundlers",
+      "repo_url": "https://github.com/morpho-org/morpho-blue-bundlers",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 24,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 20,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717764"
+    },
+    {
+      "project": "starport",
+      "repo_url": "https://github.com/AstariaXYZ/starport",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 23,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717775"
+    },
+    {
+      "project": "protocol-core",
+      "repo_url": "https://github.com/Descent-Collective/protocol-core",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 17,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 55,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['core', 'protocol']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717789"
+    },
+    {
+      "project": "moropho",
+      "repo_url": "https://github.com/luckystar0705/Moropho",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 17,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717801"
+    },
+    {
+      "project": "x-vault",
+      "repo_url": "https://github.com/xendfinance/x-vault",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 14,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['vault']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717812"
+    },
+    {
+      "project": "tadpole-protocol",
+      "repo_url": "https://github.com/Tadpole-finance/tadpole-protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 13,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717824"
+    },
+    {
+      "project": "granary-protocol-v1",
+      "repo_url": "https://github.com/The-Granary/Granary-Protocol-v1",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 12,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717835"
+    },
+    {
+      "project": "defihedge-protocol",
+      "repo_url": "https://github.com/JTraversa/DefiHedge-Protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 11,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717848"
+    },
+    {
+      "project": "contracts",
+      "repo_url": "https://github.com/orbit-protocol/contracts",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 11,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717858"
+    },
+    {
+      "project": "flux",
+      "repo_url": "https://github.com/01-finance/flux",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 10,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717868"
+    },
+    {
+      "project": "simple-lending-protocol",
+      "repo_url": "https://github.com/BenSparksCode/simple-lending-protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 10,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 55,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol', 'lending']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717883"
+    },
+    {
+      "project": "morpho",
+      "repo_url": "https://github.com/florashore/morpho",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 8,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717911"
+    },
+    {
+      "project": "metalend",
+      "repo_url": "https://github.com/sanjuanacourter/MetaLend",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 6,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717925"
+    },
+    {
+      "project": "defi-liquidations-bot",
+      "repo_url": "https://github.com/j1m5s3/defi-liquidations-bot",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 6,
+      "scope_status": "reject",
+      "status_reason": "insufficient signals",
+      "official_score": 35,
+      "relevance_score": 0,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "deny keywords: ['ui']",
+        "has relevant description"
+      ],
+      "recommended_action": "skip",
+      "verified_at": "2026-03-11T17:23:09.717938"
+    },
+    {
+      "project": "tangible",
+      "repo_url": "https://github.com/antoniopgs/tangible",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 6,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717950"
+    },
+    {
+      "project": "lendbank",
+      "repo_url": "https://github.com/BizbyBoys/LendBank",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 5,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717962"
+    },
+    {
+      "project": "lending-protocol",
+      "repo_url": "https://github.com/mendi-finance/lending-protocol",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 4,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 50,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['protocol', 'lending']"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717974"
+    },
+    {
+      "project": "clawloan",
+      "repo_url": "https://github.com/andreolf/clawloan",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 4,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717985"
+    },
+    {
+      "project": "malda-lending-fuzz",
+      "repo_url": "https://github.com/pyk/malda-lending-fuzz",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 4,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['lending']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.717996"
+    },
+    {
+      "project": "thurman-v2",
+      "repo_url": "https://github.com/thurmanlabs/thurman-v2",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 4,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.718007"
+    },
+    {
+      "project": "auto-yield-polygon",
+      "repo_url": "https://github.com/IntelMin/auto-yield-polygon",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 4,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 40,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['yield']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.718019"
+    },
+    {
+      "project": "xauto-polygon",
+      "repo_url": "https://github.com/xendfinance/xAuto-Polygon",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 4,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 25,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.718029"
+    },
+    {
+      "project": "nft-lending-vaults",
+      "repo_url": "https://github.com/georgeroman/nft-lending-vaults",
+      "source": "github",
+      "bounty_max": null,
+      "stars": 4,
+      "scope_status": "weak",
+      "status_reason": "some signals but not strong",
+      "official_score": 35,
+      "relevance_score": 55,
+      "is_fork": false,
+      "is_archived": false,
+      "is_template": false,
+      "recently_active": false,
+      "org_type": "",
+      "official_reasons": [
+        "original repo (not fork)"
+      ],
+      "relevance_reasons": [
+        "no deny keywords",
+        "prefer keywords: ['vault', 'lending']",
+        "has relevant description"
+      ],
+      "recommended_action": "manual_review",
+      "verified_at": "2026-03-11T17:23:09.718046"
+    }
+  ]
+}

@@ -32,7 +32,12 @@
 
 ```
 workspace/
-├── configs/          # 配置文件（目标源、扫描器、Telegram）
+├── configs/          # 配置文件
+│   ├── sources.json          # 目标源配置
+│   ├── telegram.json         # Telegram Bot 配置
+│   ├── scanner.json          # 扫描器配置
+│   ├── watchlist.json        # 目标队列
+│   └── scoring_rules.json    # Protocol-Aware 评分规则
 ├── prompts/          # AI 提示词模板
 ├── scripts/          # 自动化脚本
 ├── data/             # 数据存储
@@ -1036,6 +1041,129 @@ cat data/incoming/targets_queue_*.json | jq '.targets[] | select(.protocol_type 
 find data/incoming -name "targets_queue_*.json" -mtime +7 -delete
 ```
 
+## 第12阶段：多数据源 Bounty 发现 (Multi-Source Bounty Discovery)
+
+自动从多个数据源发现新的 bounty repo，无需手动浏览器抓取。
+
+### 支持的数据源
+
+| 数据源 | 方法 | 说明 |
+|--------|------|------|
+| **GitHub API** | REST API | 搜索 DeFi/Smart Contract 项目 |
+| **Immunefi** | GraphQL API | 官方 bounty 程序 |
+| **Sherlock** | GitHub API | 审计比赛 repos |
+| **Code4rena** | GitHub API | 代码审计比赛 repos |
+
+### 使用方式
+
+```bash
+# 发现所有数据源的 bounty
+python3 scripts/discover_bounties.py --source all
+
+# 只从特定平台发现
+python3 scripts/discover_bounties.py --source github
+python3 scripts/discover_bounties.py --source immunefi
+python3 scripts/discover_bounties.py --source sherlock
+python3 scripts/discover_bounties.py --source code4rena
+
+# 预览模式（不修改 watchlist）
+python3 scripts/discover_bounties.py --source all --dry-run
+```
+
+### GitHub API Token（推荐）
+
+```bash
+# 设置环境变量
+export GITHUB_TOKEN="ghp_xxxxxxxxxxxx"
+
+# 或使用命令行参数
+python3 scripts/discover_bounties.py --source github --github-token ghp_xxx
+```
+
+### 输出结构
+
+**`data/incoming/bounty_repos_YYYYMMDD.json`**:
+
+```json
+{
+  "generated_at": "2026-03-11T16:00:00Z",
+  "source": "all",
+  "total_discovered": 177,
+  "new_count": 150,
+  "existing_count": 27,
+  "source_breakdown": {
+    "github": 71,
+    "code4rena": 98,
+    "sherlock": 8
+  },
+  "new_bounties": [
+    {
+      "project": "1inchprotocol",
+      "repo_url": "https://github.com/1inch/1inchprotocol",
+      "source": "github",
+      "stars": 615,
+      "bounty_max": null,
+      "discovered_at": "2026-03-11T16:00:00Z"
+    }
+  ]
+}
+```
+
+### 自动添加到 Watchlist
+
+发现的新 bounty 会自动添加到 `watchlist.json`：
+
+```json
+{
+  "project": "1inchprotocol",
+  "source": "github",
+  "protocol_type": "dex",
+  "priority": "medium",
+  "risk_tier": "high",
+  "scan_compatibility": "unknown",
+  "notes": "Discovered from github. Stars: 615"
+}
+```
+
+### 自动去重
+
+系统会自动跳过已存在的 repo：
+- 标准化 repo URL 进行比较
+- 保留 watchlist 中已有的项目
+- 只添加新的 bounty repos
+
+### 每日自动运行（Cron）
+
+```bash
+# 已设置每天上午 9 点自动运行
+python3 scripts/discover_bounties.py --source all
+
+# 查看 cron 任务
+openclaw cron list
+```
+
+### 各数据源特点
+
+**GitHub API**:
+- 搜索关键词：`defi protocol`, `smart contract audit`, `vault strategy`
+- 按 stars 排序
+- 适合发现新兴项目
+
+**Sherlock**:
+- 审计比赛 repos
+- 通常有固定的审计周期
+- 高质量项目
+
+**Code4rena**:
+- 代码审计比赛
+- 大量 contest repos
+- 需要手动筛选
+
+**Immunefi**:
+- 官方 bounty 程序
+- 包含赏金金额
+- API 可能需要认证
+
 ## 第六阶段：运行编排 + 状态流转
 
 自动化执行单个 target 的完整 pipeline，并记录处理状态。
@@ -1219,6 +1347,167 @@ cat data/incoming/targets_queue_*.json | \
 cat data/incoming/targets_queue_*.json | \
   jq '.targets | group_by(.status) | map({status: .[0].status, count: length})'
 ```
+
+## Phase 8: Protocol-Aware Scoring
+
+Protocol-Aware Scoring 根据协议类型、Slither check 类型和文件路径对 finding 进行加权/降权，使 triage 结果更符合不同协议的实际风险分布。
+
+### 为什么需要 Protocol-Aware Scoring？
+
+**问题**：所有 Slither findings 使用相同评分规则
+- Library / governance 项目产生大量低价值 observation
+- Vault / Pool / Bridge 类资金风险没有得到更高优先级
+
+**解决方案**：根据协议特性动态调整权重
+- Lending/Bridge/Vault 协议：资金相关 finding 加权
+- Library 项目：finding 降权（标准库经过大量审计）
+- Governance 项目：权限相关 finding 适当降权
+
+### 评分规则配置
+
+配置文件：`configs/scoring_rules.json`
+
+```json
+{
+  "protocol_weights": {
+    "lending": 1.3,
+    "dex": 1.2,
+    "bridge": 1.4,
+    "vault": 1.4,
+    "governance": 0.7,
+    "library": 0.5
+  },
+  "check_weights": {
+    "reentrancy-eth": 1.4,
+    "access-control": 1.2,
+    "arbitrary-send-eth": 1.3,
+    "unchecked-transfer": 1.2,
+    "shadowing-state": 0.8
+  },
+  "file_path_weights": {
+    "vault": 1.4,
+    "pool": 1.3,
+    "bridge": 1.4,
+    "oracle": 1.3,
+    "governor": 0.6,
+    "timelock": 0.7,
+    "utils": 0.7
+  }
+}
+```
+
+### 评分公式
+
+```
+final_score = base_score × protocol_weight × check_weight × file_weight
+
+base_score 组成：
+- 置信度权重 (needs_review=1000, candidate=100, observation=0)
+- severity 权重 (high=50, medium=20, low=5)
+- 资金操作 bonus (+30)
+- 噪音登记簿 penalty (-500)
+```
+
+**示例对比**：
+
+| Finding | Protocol | Check | File | Base | Calculation | Final |
+|---------|----------|-------|------|------|-------------|-------|
+| Vault.sol reentrancy | vault (1.4) | reentrancy-eth (1.4) | vault (1.4) | 1000 | 1000×1.4×1.4×1.4 | **2744** |
+| Governor.sol shadowing | library (0.5) | shadowing-state (0.8) | governor (0.6) | 1000 | 1000×0.5×0.8×0.6 | **240** |
+
+### 协议类型检测
+
+系统自动根据项目名称和文件路径检测协议类型：
+
+```python
+# 从项目名称推断
+"aave", "compound", "morpho" → "lending"
+"uniswap", "sushiswap", "curve" → "dex"
+"openzeppelin", "solmate" → "library"
+"yearn", "convex" → "vault"
+
+# 从文件路径推断
+"vault/", "strategy/" → "vault"
+"pool/", "amm/", "swap/" → "dex"
+"bridge/", "gateway/" → "bridge"
+```
+
+### Triage 输出增强
+
+每个 case 包含 score_breakdown 字段：
+
+```json
+{
+  "case_id": "CASE-VAULT-20260311-001",
+  "score": 2744,
+  "score_breakdown": {
+    "base_score": 1000,
+    "protocol_weight": 1.4,
+    "protocol_type": "vault",
+    "check_weight": 1.4,
+    "file_weight": 1.4,
+    "final_score": 2744
+  }
+}
+```
+
+### 查看评分详情
+
+运行 triage 时，终端会显示评分拆解：
+
+```bash
+python3 scripts/triage_findings.py --project my-project
+
+# 输出示例：
+# 🔢 Base: 1080 × Proto: 1.4 × Check: 1.4 × File: 1.4 = 2964
+```
+
+### 自定义评分规则
+
+编辑 `configs/scoring_rules.json`：
+
+1. **调整协议权重**：根据你关注的协议类型调整
+2. **调整 check 权重**：根据历史有效发现调整
+3. **调整文件路径权重**：根据项目结构调整
+
+**推荐调整场景**：
+- 专注 DeFi：提高 dex/lending/vault 权重
+- 专注跨链：提高 bridge 权重
+- 减少噪音：降低 library/utils/math 权重
+
+### 测试验证
+
+用三个不同类型项目验证评分效果：
+
+```bash
+# 1. Library 项目（应降权）
+python3 scripts/triage_findings.py --project oz
+# 预期：Governor/Timelock finding 分数较低
+
+# 2. DeFi 项目（应加权）
+python3 scripts/triage_findings.py --project aave-v3-core
+# 预期：Pool/Vault 相关 finding 分数较高
+
+# 3. DEX 项目（应加权）
+python3 scripts/triage_findings.py --project uniswap-v3-core
+# 预期：Router/Swap 相关 finding 分数较高
+```
+
+### 与 Noise Registry 的关系
+
+Protocol-Aware Scoring 与 Noise Registry 独立工作：
+
+1. **Base Score**：基础评分（置信度 + severity + 资金 bonus）
+2. **Protocol Weight × Check Weight × File Weight**：协议感知加权
+3. **Noise Penalty**：已知误报降权（-500）
+
+```
+final_score = (base_score - noise_penalty) × protocol_weight × check_weight × file_weight
+```
+
+这样可以同时实现：
+- 对 Vault/Bridge 的 finding 加权
+- 对已知误报的 finding 降权
 
 ## 第七阶段：日报与运营摘要
 
@@ -1407,6 +1696,481 @@ find data/reports -name "daily_summary_*.json" -mtime +30 -delete
 find data/reports -name "daily_summary_*.md" -mtime +30 -delete
 ```
 
+## Phase 9: 日常实跑节奏 (Watchlist Curation + Daily Run Discipline)
+
+基于已验证的 Protocol-Aware Scoring，建立可持续的日常运营节奏。
+
+### Watchlist 运营字段
+
+每个目标现在包含以下运营字段：
+
+```json
+{
+  "project": "synthetix",
+  "protocol_type": "bridge",
+  "priority": "high",
+  "risk_tier": "high",           // high / medium / low
+  "enabled": true,
+  "last_run_at": "2026-03-11T12:30:00Z",
+  "last_status": "reviewed",     // ready / cloned / scanned / triaged / reviewed
+  "run_count": 3,
+  "last_top_score": 2540
+}
+```
+
+### Target Queue 生成逻辑
+
+`fetch_targets.py` 综合考虑以下因素排序：
+
+| 因素 | 权重 | 说明 |
+|------|------|------|
+| priority | ×10 | high=30, medium=20, low=10 |
+| risk_tier | ×5 | high=15, medium=10, low=5 |
+| never run | +5 | 从未跑过的项目优先 |
+| within 24h | -50 | 24小时内跑过的降权 |
+| within 72h | -20 | 72小时内跑过的轻微降权 |
+
+### 推荐的每日节奏
+
+#### 每天推荐跑 2-3 个 target
+
+根据风险等级分配：
+
+| Risk Tier | 频率 | 说明 |
+|-----------|------|------|
+| **high** | 每天 1-2 个 | Vault/Bridge/Lending，资金风险高 |
+| **medium** | 每天 1 个 | DEX/Staking/Oracle |
+| **low** | 每周 1-2 个 | Library/Governance |
+
+#### Protocol Type 优先级
+
+```
+1. vault, bridge, lending (资金密集)
+   └─ 优先扫描：withdraw/deposit/bridge 函数
+   
+2. dex, perp (交易密集)
+   └─ 优先扫描：swap/liquidation/price oracle
+   
+3. staking, restaking (锁仓密集)
+   └─ 优先扫描：stake/unstake/claim
+   
+4. oracle (依赖密集)
+   └─ 优先扫描：price update/consume
+   
+5. library, governance (低频)
+   └─ 月度扫描或版本更新时扫描
+```
+
+### 典型 7 天运营计划
+
+```
+Day 1: vault + dex + oracle
+       └─ 熟悉流程，建立 baseline
+
+Day 2: bridge + lending
+       └─ 跨链和借贷是高频风险区
+
+Day 3: vault + staking + library
+       └─ 周末前处理完高风险项目
+
+Day 4: dex + oracle (轻量)
+       └─ 周日适当减量
+
+Day 5: bridge + lending + vault
+       └─ 周一处理周末积压
+
+Day 6: staking + perp + governance
+       └─ 覆盖衍生品和治理
+
+Day 7: review + reporting
+       └─ 整理日报，标记 false_positive
+```
+
+### 根据日报调整第二天计划
+
+**运行** `generate_daily_summary.py` 后查看：
+
+| 日报指标 | 含义 | 次日行动 |
+|----------|------|----------|
+| Avg top score > 2000 | 发现高价值目标 | 继续同类型项目 |
+| Avg top score < 500 | 扫描质量低 | 切换 protocol_type |
+| False positive rate > 40% | triage 过松 | 检查 noise_registry |
+| Failed targets > 2 | 环境问题 | 修复后再继续 |
+| Last 3d top protocol: vault | vault 类多 | 明天侧重其他类型 |
+
+### 高频 vs 低频项目
+
+**高频（每 1-3 天）**：
+- Vault/Yield Aggregator（策略更新快）
+- Bridge（跨链风险高）
+- New Lending Protocols（新上线）
+- Active Perp DEX（交易量大）
+
+**中频（每周）**：
+- Established DEX（Uniswap, Curve）
+- Staking Protocols（升级时）
+- Oracle Networks（版本更新）
+
+**低频（每月或触发时）**：
+- Standard Libraries（OpenZeppelin）
+- Governance Contracts（提案后）
+- Stable Infrastructure（除非有重大更新）
+
+### 日常命令流程
+
+```bash
+# 1. 生成今日 target queue（自动考虑最近运行时间）
+python3 scripts/fetch_targets.py
+
+# 2. 查看今天应该跑哪个
+python3 scripts/next_target.py
+
+# 3. 跑完整流程
+python3 scripts/run_target_pipeline.py --target-id WL-XXX-YYYYMMDD
+
+# 4. 标记完成
+python3 scripts/update_target_status.py \
+  --target-id WL-XXX-YYYYMMDD \
+  --status reviewed \
+  --top-score 2540
+
+# 5. 生成日报（晚上）
+python3 scripts/generate_daily_summary.py
+python3 scripts/show_daily_summary.py
+
+# 6. 根据日报决定明天计划
+# ... 查看 avg_top_score 和 protocol 分布 ...
+```
+
+### 维护 Watchlist
+
+定期（每周）更新 watchlist：
+
+```bash
+# 添加新项目
+# 编辑 configs/watchlist.json
+
+# 禁用暂时不想跑的项目
+# "enabled": false
+
+# 更新风险等级
+# 基于最近 bounty 活动和代码变更频率
+```
+
+## Phase 10: 兼容性注册表 (Compatibility Registry)
+
+记录项目的扫描兼容性状态，避免重复踩坑，帮助决定哪些 repo 适合直接跑。
+
+### 兼容性状态定义
+
+| 状态 | 含义 | 处理方式 |
+|------|------|----------|
+| **direct** | ✅ 可直接扫描 | npm install + slither 即可 |
+| **unknown** | ❓ 未测试 | 可以尝试，失败后更新注册表 |
+| **needs_env** | ⚠️ 需要特殊环境 | 需要 Node 版本调整/预编译/手动导入 |
+| **unsupported** | ❌ 不支持 | Vyper 合约或其他不支持的语言 |
+
+### Blocker 类型
+
+| Blocker | 说明 | 解决方案 |
+|---------|------|----------|
+| **vyper** | Slither 不支持 Vyper | 跳过或使用其他工具 |
+| **node_version** | Node.js 版本不兼容 | 使用 nvm 切换版本 |
+| **hardhat_compile** | Hardhat 编译失败 | 使用预编译 artifacts |
+| **foundry_compile** | Foundry 编译失败 | 检查 forge 安装 |
+| **missing_artifacts** | 缺少依赖或编译输出 | 手动安装依赖 |
+| **timeout** | 编译或扫描超时 | 增加超时时间或分段扫描 |
+
+### 配置文件
+
+**configs/compatibility_registry.json**:
+
+```json
+{
+  "compatibility_registry": [
+    {
+      "project": "synthetix",
+      "repo_url": "https://github.com/synthetixio/synthetix",
+      "language": "solidity",
+      "framework": "hardhat",
+      "scan_status": "compatible",
+      "compatibility": "direct",
+      "preferred_scanner": "slither",
+      "blocker_type": null,
+      "blocker_detail": null,
+      "suggested_workaround": null,
+      "notes": "Works with npm install + slither",
+      "last_checked_at": "2026-03-11T12:30:00Z",
+      "updated_at": "2026-03-11T12:30:00Z"
+    },
+    {
+      "project": "yearn-vaults",
+      "repo_url": "https://github.com/yearn/yearn-vaults",
+      "language": "vyper",
+      "framework": "brownie",
+      "scan_status": "blocked",
+      "compatibility": "unsupported",
+      "preferred_scanner": "skip",
+      "blocker_type": "vyper",
+      "blocker_detail": "Slither does not support Vyper language",
+      "suggested_workaround": "Use manual audit or wait for Vyper support",
+      "notes": "Main logic in Vault.vy",
+      "last_checked_at": "2026-03-11T14:40:00Z",
+      "updated_at": "2026-03-11T14:40:00Z"
+    }
+  ]
+}
+```
+
+### 更新兼容性状态
+
+```bash
+# 标记为可直接扫描
+python3 scripts/update_compatibility.py \
+  --project uniswap-v3-core \
+  --status direct \
+  --scanner slither \
+  --notes "Requires solc 0.7.6"
+
+# 标记为需要特殊环境
+python3 scripts/update_compatibility.py \
+  --project aave-v3-core \
+  --status needs_env \
+  --blocker-type node_version \
+  --blocker-detail "Requires Node 18, current is 22" \
+  --workaround "Use nvm to switch Node version"
+
+# 标记为不支持
+python3 scripts/update_compatibility.py \
+  --project yearn-vaults \
+  --status unsupported \
+  --blocker-type vyper \
+  --language vyper \
+  --scanner skip
+```
+
+### Watchlist 兼容性字段
+
+每个 watchlist 条目可以包含：
+
+```json
+{
+  "project": "synthetix",
+  "scan_compatibility": "direct",
+  "preferred_scanner": "slither",
+  "enabled": true
+}
+```
+
+### Queue 生成逻辑
+
+`fetch_targets.py` 根据兼容性优先排序：
+
+1. **direct** (×100) - 最高优先级
+2. **unknown** (×20) - 未测试的项目
+3. **needs_env** (×5) - 需要环境准备
+4. **unsupported** (×0) - 跳过（enabled=false 时）
+
+```bash
+# 生成队列（兼容性优先）
+python3 scripts/fetch_targets.py
+
+# 输出示例：
+# By Compatibility:
+#    ✅ direct: 3 (ready to scan)
+#    ⚠️  needs_env: 3 (requires setup)
+#    ❌ unsupported: 1 (skip)
+#    ❓ unknown: 3 (not tested)
+```
+
+### 当前兼容性状态
+
+**✅ Direct（可直接跑）**：
+- synthetix
+- uniswap-v3-core
+- openzeppelin-contracts
+
+**⚠️ Needs Env（需要环境）**：
+- aave-v3-core（Node 版本）
+- compound-comet（编译超时）
+- lidofinance/core（依赖缺失）
+
+**❌ Unsupported（不支持）**：
+- yearn-vaults（Vyper 合约）
+
+**❓ Unknown（未测试）**：
+- eigenlayer-contracts
+- chainlink-contracts
+- gmx-synthetics
+
+### 日常操作建议
+
+1. **优先跑 direct 项目**：当天日常扫描
+2. **尝试 unknown 项目**：测试兼容性，更新注册表
+3. **记录 needs_env 项目**：积累 workaround
+4. **跳过 unsupported 项目**：节省时间和资源
+
+## Phase 10: 兼容性管理 (Compatibility Registry)
+
+记录项目的扫描兼容性，避免重复踩环境坑，帮助决定哪些 repo 可以直接跑，哪些需要特殊环境。
+
+### 兼容性分类
+
+| 分类 | 含义 | 示例 |
+|------|------|------|
+| **direct** | 可直接扫描 | Synthetix, Uniswap V3, OpenZeppelin |
+| **needs_env** | 需要特殊环境 | Aave (Node 18), Compound (编译超时) |
+| **unsupported** | 不支持 | Yearn (Vyper 合约) |
+| **unknown** | 未测试 | 新添加的项目 |
+
+### 配置文件
+
+**`configs/compatibility_registry.json`**:
+
+```json
+{
+  "compatibility_registry": [
+    {
+      "project": "synthetix",
+      "repo_url": "https://github.com/synthetixio/synthetix",
+      "language": "solidity",
+      "framework": "hardhat",
+      "scan_status": "compatible",
+      "compatibility": "direct",
+      "preferred_scanner": "slither",
+      "blocker_type": null,
+      "blocker_detail": null,
+      "suggested_workaround": null,
+      "notes": "Works with npm install + slither",
+      "last_checked_at": "2026-03-11T12:30:00Z",
+      "updated_at": "2026-03-11T12:30:00Z"
+    },
+    {
+      "project": "yearn-vaults",
+      "repo_url": "https://github.com/yearn/yearn-vaults",
+      "language": "vyper",
+      "framework": "brownie",
+      "scan_status": "blocked",
+      "compatibility": "unsupported",
+      "preferred_scanner": "skip",
+      "blocker_type": "unsupported_language",
+      "blocker_detail": "Slither does not support Vyper language",
+      "suggested_workaround": "Use manual audit or wait for Vyper support",
+      "notes": "Main logic in Vault.vy, BaseStrategy.vy",
+      "last_checked_at": "2026-03-11T14:40:00Z",
+      "updated_at": "2026-03-11T14:40:00Z"
+    }
+  ]
+}
+```
+
+### Blocker 类型
+
+| 类型 | 说明 | 解决方案 |
+|------|------|----------|
+| `vyper` | Vyper 合约 | 手动审计 |
+| `node_version` | Node 版本不兼容 | 使用 nvm 切换版本 |
+| `hardhat_compile` | Hardhat 编译失败 | 使用预编译 artifacts |
+| `missing_artifacts` | 缺少构建产物 | 运行 npm install / forge build |
+| `unsupported_language` | 不支持的编程语言 | 跳过或手动审计 |
+
+### 更新兼容性状态
+
+```bash
+# 标记为可直接扫描
+python3 scripts/update_compatibility.py \
+  --project eigenlayer-contracts \
+  --status direct \
+  --scanner slither \
+  --notes "Tested successfully with Foundry"
+
+# 标记为需要环境
+python3 scripts/update_compatibility.py \
+  --project aave-v3-core \
+  --status needs_env \
+  --scanner manual \
+  --blocker node_version \
+  --detail "Requires Node.js ^18.0.0" \
+  --workaround "Use nvm to switch Node version"
+
+# 标记为不支持
+python3 scripts/update_compatibility.py \
+  --project yearn-vaults \
+  --status unsupported \
+  --scanner skip \
+  --blocker unsupported_language \
+  --detail "Slither does not support Vyper"
+```
+
+### 队列生成与兼容性排序
+
+`fetch_targets.py` 默认按以下优先级排序：
+
+1. **direct** (score: 3) - 最高优先级
+2. **unknown** (score: 2) - 中等优先级（鼓励测试新项目）
+3. **needs_env** (score: 1) - 较低优先级
+4. **unsupported** (score: 0) - 最低优先级（默认不进入队列）
+
+```bash
+python3 scripts/fetch_targets.py
+
+# 输出示例：
+# By Compatibility:
+#    ✅ direct: 4 (ready to scan)
+#    ⚠️  needs_env: 1 (requires setup)
+#    ❌ unsupported: 0 (skip)
+#    ❓ unknown: 5 (not tested)
+```
+
+### Watchlist 兼容性字段
+
+可以在 `watchlist.json` 中直接标记兼容性：
+
+```json
+{
+  "project": "synthetix",
+  "scan_compatibility": "direct",
+  "preferred_scanner": "slither",
+  "enabled": true
+}
+```
+
+或标记为不支持：
+
+```json
+{
+  "project": "yearn-vaults",
+  "scan_compatibility": "unsupported",
+  "preferred_scanner": "skip",
+  "enabled": false
+}
+```
+
+### 当前可直接扫描的项目
+
+根据兼容性注册表，以下项目可以直接跑：
+
+| 项目 | 协议类型 | 风险等级 | 最后验证 |
+|------|----------|----------|----------|
+| **Synthetix** | bridge | high | ✅ 2026-03-11 |
+| **Uniswap V3** | dex | medium | ✅ 2026-03-11 |
+| **OpenZeppelin** | library | low | ✅ 2026-03-11 |
+| **EigenLayer** | staking | high | ✅ 2026-03-11 |
+
+### 需要环境准备的项目
+
+| 项目 | 协议类型 | 阻碍 | 解决方案 |
+|------|----------|------|----------|
+| **Aave V3** | lending | Node 版本 | nvm use 18 |
+| **Compound** | lending | 编译超时 | 预编译 artifacts |
+| **Lido** | staking | 依赖问题 | npm legacy-peer-deps |
+
+### 不支持的项目
+
+| 项目 | 协议类型 | 原因 |
+|------|----------|------|
+| **Yearn Vaults** | vault | Vyper 合约 |
+
 ## 快速开始
 
 ```bash
@@ -1434,3 +2198,297 @@ python3 scripts/send_telegram.py
 - 工具输出可能有误报，不要盲目相信
 - 尊重项目方的披露政策和时间窗口
 - 遵守各 bounty 平台的规则
+
+
+## 第13阶段：每日利润目标选择器 (Daily Profit Target Selector)
+
+从 bounty discovery 结果中自动筛选最有价值的 repo，每天只扫描 2-3 个目标。
+
+### 评分逻辑
+
+```
+score = (bounty_max_score * 5) + (repo_stars / 100) + (protocol_risk * 10) + recency_bonus
+```
+
+协议风险权重：
+- bridge/vault = 50
+- lending = 40
+- dex/derivatives/staking/oracle = 30
+- nft/governance = 20
+- library = 10
+
+### 使用方式
+
+```bash
+# 选择今日 top 3 目标
+python3 scripts/select_daily_targets.py --top 3
+
+# 运行每日扫描 pipeline
+python3 scripts/run_daily_pipeline.py --max-targets 3
+```
+
+### Telegram 日报
+
+每日 09:03 自动发送扫描结果到 Telegram，包含：
+- 扫描目标列表
+- 发现的问题数量
+- needs_review/candidate/observation 统计
+
+### Cron 时间表
+
+- 09:00 - bounty-discovery
+- 09:02 - select-daily-targets
+- 09:03 - run-daily-pipeline
+
+
+## 第14阶段：Bounty Scope 验证 + 人工审核门 (Bounty Scope Verifier + Human Review Gate)
+
+为自动 bounty radar 增加目标真实性与可打性校验，避免每天选出看起来像 DeFi、但其实不在 bounty scope、不是官方 repo、或不值得研究的目标。
+
+### 核心原则
+
+- ✅ 只提高目标质量
+- ❌ 不做 exploit
+- ❌ 不做未授权扫描
+- ❌ 不做攻击自动化
+- ✅ 所有自动发现的 repo 在进入每日 top 3 前，必须经过 scope / relevance / official-ness 校验
+
+### Relevance Rules 配置
+
+**`configs/relevance_rules.json`**:
+
+```json
+{
+  "deny_name_keywords": [
+    "starter", "toolkit", "awesome", "docs", "example", 
+    "template", "demo", "tutorial", "sdk"
+  ],
+  "prefer_name_keywords": [
+    "vault", "bridge", "pool", "protocol", "core",
+    "lending", "staking", "dex", "oracle"
+  ],
+  "deprioritize_if_fork": true,
+  "auto_reject_if_archived": true
+}
+```
+
+### Scope 验证流程
+
+```
+发现 repo → 验证 scope → 选择候选 → 人工批准 → 扫描
+```
+
+**Scope Status 四个等级**:
+
+| 等级 | 分数要求 | 含义 | 处理 |
+|------|---------|------|------|
+| **verified** | official ≥ 80 | 高度可信的官方 repo | ✅ 自动批准 |
+| **likely** | official ≥ 60 | 可能是官方 repo | ✅ 可以扫描 |
+| **weak** | official ≥ 40 | 信号较弱 | 🔍 手动审核 |
+| **reject** | official < 40 | 不可信 | ⏭️ 跳过 |
+
+### 验证脚本
+
+```bash
+# 验证 bounty scope
+python3 scripts/verify_bounty_scope.py --source github
+
+# 查看验证结果
+cat data/incoming/verified_targets_20260311.json | jq '.by_status'
+```
+
+### 自动拒绝的 Repo
+
+以下类型的 repo 会被自动拒绝：
+
+- **starter-pack** - 入门套件，不是主协议
+- **toolkit** - 工具包，不是协议实现
+- **awesome-list** - 资源列表
+- **docs-only** - 仅文档
+- **sdk-only** - 仅 SDK
+- **mirror/fork** - 分叉仓库
+- **archived** - 已归档
+- **demo/tutorial** - 演示/教程
+
+### 人工批准机制
+
+```bash
+# 默认模式：显示建议，不生成批准文件
+python3 scripts/approve_daily_targets.py
+
+# 交互式审核
+python3 scripts/approve_daily_targets.py --review
+
+# 自动批准（需要显式启用）
+python3 scripts/approve_daily_targets.py --auto-approve --min-score 50
+```
+
+**批准流程**:
+1. 查看 daily targets 候选
+2. 评估 scope_status 和分数
+3. 选择批准/跳过
+4. 生成 approved_daily_targets.json
+
+### Pipeline 安全控制
+
+**`run_daily_pipeline.py`** 默认行为：
+- 只扫描 approved_daily_targets.json 中的目标
+- 如果没有批准文件，只打印候选，不自动扫描
+- 需要 `--auto-approve` 参数才允许自动运行
+
+### 新的评分公式
+
+```
+score = (bounty_max * 5) + (stars / 100) + (protocol_risk * 10) + recency_bonus
+        + verified_bonus + official_bonus + relevance_bonus + fork_penalty
+
+其中:
+- verified_bonus: verified=+20, likely=+10, weak=0, reject=-50
+- official_bonus: official_score / 100 * 15 (max 15)
+- relevance_bonus: relevance_score / 100 * 10 (max 10)
+- fork_penalty: -20 (如果是 fork)
+```
+
+### 两层评分体系
+
+**第一层：资格门槛**
+- scope_status = reject → 不进入候选
+- official_score < 30 且不是 verified → 降权
+- is_fork = true → 降权
+
+**第二层：盈利排序**
+- 通过资格门槛后，使用完整评分公式
+- 高分者优先
+
+### Telegram 报告增强
+
+日报现在包含：
+- ✅ scope_status (verified/likely/weak)
+- ✅ official_score (官方性分数)
+- ✅ relevance_score (相关性分数)
+- ✅ 选择原因
+- ✅ 为什么没选其他高分 repo
+
+### 使用示例
+
+```bash
+# 1. 发现 bounty repos
+python3 scripts/discover_bounties.py --source all
+
+# 2. 验证 scope
+python3 scripts/verify_bounty_scope.py
+
+# 3. 选择候选
+python3 scripts/select_daily_targets.py --top 3
+
+# 4. 人工批准
+python3 scripts/approve_daily_targets.py --review
+
+# 5. 运行扫描（只跑批准的）
+python3 scripts/run_daily_pipeline.py
+```
+
+### 今日验证结果示例
+
+从 71 个 GitHub repos 中：
+
+| 状态 | 数量 | 说明 |
+|------|------|------|
+| ❌ rejected | 6 | starter/toolkit/demo 等低质量 |
+| 🟡 weak | 65 | 需要进一步验证 |
+| ✅ scan 候选 | 0 | 当天没有 verified 级别的 |
+
+**被拒绝的项目**:
+- security-blockchains-toolkit (deny: toolkit)
+- llmsmartaudittool (deny: tool)
+- yearn-starter-pack (deny: starter)
+- defi-liquidations-bot (deny: ui)
+
+### 安全约束
+
+Phase 14 严格遵守：
+- ✅ 不新增 exploit 相关模块
+- ✅ 不新增攻击自动化
+- ✅ 不自动对未验证目标进行深度扫描
+- ✅ 所有自动选择优先保证"目标是真、范围对、值得扫"
+
+
+
+## README 备份隔离
+
+### 问题背景
+
+早期版本存在 README 备份路径混淆问题：
+- 误将当前工作台的 README.md 备份为目标项目的 README
+- 所有项目备份到同一位置，导致覆盖
+- 没有校验机制区分工作台 README 和项目 README
+
+### 解决方案
+
+**1. 路径隔离**
+```
+data/readmes/
+├── synthetix/
+│   ├── README_20260311_174218.md
+│   └── README_20260311_174218.json
+├── uniswap-v3-core/
+│   ├── README_20260311_174352.md
+│   └── README_20260311_174352.json
+└── openzeppelin-contracts/
+    ├── README_20260311_174416.md
+    └── README_20260311_174416.json
+```
+
+**2. 安全校验机制**
+
+`scripts/backup_repo_readme.py` 实现以下保护：
+- ✅ 拒绝备份工作台 README（检测路径是否为 /root/.openclaw/workspace/README.md）
+- ✅ 拒绝备份当前目录 README（检测路径是否在工作台根目录）
+- ✅ 必须提供 project 名和 repo_dir 或 repo_url
+- ✅ 查找顺序：本地 README → 远程 raw README
+
+**3. 备份方法**
+
+| 方法 | 说明 |
+|------|------|
+| local | 从已克隆的 repo_dir 读取 README.md |
+| remote | 从 GitHub raw 内容获取 |
+| fallback_none | 找不到时返回错误，不回退 |
+
+**4. 使用方式**
+
+```bash
+# 备份单个项目 README
+python3 scripts/backup_repo_readme.py \
+  --project synthetix \
+  --repo-dir data/repos/synthetix \
+  --repo-url https://github.com/synthetixio/synthetix
+
+# 自动在 pipeline 中备份
+python3 scripts/run_daily_pipeline.py
+# clone 成功后自动调用备份脚本
+```
+
+**5. 验证备份正确性**
+
+```bash
+# 检查备份内容
+cat data/readmes/synthetix/README_*.md | head -3
+# 应显示 "# Synthetix" 而非 "# Kimi Claw Bounty Hunter"
+
+# 检查元数据
+cat data/readmes/synthetix/README_*.json
+# 应包含 source_path 指向 repo 目录而非工作台
+```
+
+**6. 安全错误示例**
+
+如果尝试备份工作台 README，会得到错误：
+```
+🚫 Security error:
+REFUSING TO BACKUP WORKSPACE README FOR TARGET REPO
+Project: test-fake
+Detected workspace README at: ./README.md
+This is likely a bug...
+```
+

@@ -102,9 +102,12 @@ def load_json_file(filepath):
 
 def detect_format(data):
     """自动检测 JSON 格式类型"""
-    # Slither 格式
-    if "results" in data and isinstance(data.get("results"), list):
-        return "slither"
+    # Slither 格式 (真实输出: results.detectors)
+    if "results" in data:
+        if isinstance(data.get("results"), list):
+            return "slither"
+        if isinstance(data.get("results"), dict) and "detectors" in data["results"]:
+            return "slither"
     
     # Mythril 格式
     if "issues" in data and isinstance(data.get("issues"), list):
@@ -125,11 +128,76 @@ def detect_format(data):
     return "unknown"
 
 
+def extract_location_from_slither(result):
+    """
+    从 Slither result 中提取文件路径和行号
+    
+    文件路径优先级：
+    1. elements[0].source_mapping.filename_relative
+    2. elements[0].source_mapping.filename_absolute
+    3. elements[0].source_mapping.filename_short
+    4. result["filename"]
+    5. result["file"]
+    
+    行号优先级：
+    1. source_mapping["lines"][0]
+    2. source_mapping["starting_line"]
+    3. result["line"]
+    
+    返回: (file, line)，如果全部缺失返回 ("unknown", 0)
+    """
+    filename = None
+    line = None
+    
+    # 尝试从 elements[0].source_mapping 获取
+    elements = result.get("elements", [])
+    if elements and isinstance(elements, list) and len(elements) > 0:
+        first_elem = elements[0]
+        source_mapping = first_elem.get("source_mapping", {})
+        
+        if source_mapping:
+            # 文件路径优先级
+            filename = (source_mapping.get("filename_relative") or 
+                       source_mapping.get("filename_absolute") or 
+                       source_mapping.get("filename_short"))
+            
+            # 行号优先级
+            lines = source_mapping.get("lines", [])
+            if lines and isinstance(lines, list) and len(lines) > 0:
+                line = lines[0]
+            elif source_mapping.get("starting_line"):
+                line = source_mapping["starting_line"]
+    
+    # 如果还没有文件名，尝试 result 顶层字段
+    if not filename:
+        filename = result.get("filename") or result.get("file")
+    
+    # 如果还没有行号，尝试 result 顶层字段
+    if line is None:
+        line = result.get("line")
+    
+    # 最终 fallback
+    if not filename:
+        filename = "unknown"
+    if line is None:
+        line = 0
+    
+    return filename, line
+
+
 def parse_slither_output(data):
     """解析 Slither 输出 - 支持真实 Slither JSON 结构"""
     findings = []
     
-    results = data.get("results", [])
+    # 处理真实 Slither 格式 (results.detectors)
+    results_data = data.get("results", {})
+    if isinstance(results_data, dict) and "detectors" in results_data:
+        results = results_data["detectors"]
+    elif isinstance(results_data, list):
+        results = results_data
+    else:
+        results = []
+    
     print(f"   Found {len(results)} raw results from Slither")
     
     for result in results:
@@ -140,20 +208,8 @@ def parse_slither_output(data):
         # 提取标题（第一行或前100字符）
         title = description.split("\n")[0][:100] if description else check
         
-        # 提取文件路径
-        filename = result.get("filename", "")
-        # Slither 可能使用不同的字段名
-        if not filename:
-            filename = result.get("file", "")
-        if not filename:
-            filename = result.get("source_mapping", {}).get("filename", "unknown")
-        
-        # 提取行号
-        lines = result.get("lines", [])
-        if lines and isinstance(lines, list):
-            line = lines[0]
-        else:
-            line = result.get("line", 0)
+        # 使用新的位置提取函数
+        filename, line = extract_location_from_slither(result)
         
         # 提取严重性
         impact = result.get("impact", "informational")

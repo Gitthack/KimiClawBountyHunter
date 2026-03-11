@@ -1,0 +1,68 @@
+{
+  "project": "synthetix",
+  "generated_at": "2026-03-11T12:55:09.139489",
+  "stats": {
+    "total_raw": 500,
+    "after_noise_filter": 309,
+    "needs_review": 3,
+    "candidate": 0,
+    "observation": 0,
+    "output_top": 3
+  },
+  "triage_items": [
+    {
+      "case_id": "CASE-SYNTHETIX-20260311-001-23b7",
+      "rank": 1,
+      "title": "SynthetixBridgeToOptimism.depositReward(uint256) (contracts/SynthetixBridgeToOptimism.sol#98-103) ig",
+      "location": "data/repos/synthetix/contracts/SynthetixBridgeToOptimism.sol:98",
+      "confidence": "needs_review",
+      "severity": "high",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
+      "score": 2540,
+      "score_breakdown": {
+        "base_score": 1080,
+        "protocol_weight": 1.4,
+        "protocol_type": "bridge",
+        "check_weight": 1.2,
+        "file_weight": 1.4,
+        "final_score": 2540
+      }
+    },
+    {
+      "case_id": "CASE-SYNTHETIX-20260311-002-0d3a",
+      "rank": 2,
+      "title": "SynthetixBridgeToOptimism._migrateEscrow(uint256[][]) (contracts/SynthetixBridgeToOptimism.sol#199-2",
+      "location": "data/repos/synthetix/contracts/SynthetixBridgeToOptimism.sol:199",
+      "confidence": "needs_review",
+      "severity": "high",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
+      "score": 2540,
+      "score_breakdown": {
+        "base_score": 1080,
+        "protocol_weight": 1.4,
+        "protocol_type": "bridge",
+        "check_weight": 1.2,
+        "file_weight": 1.4,
+        "final_score": 2540
+      }
+    },
+    {
+      "case_id": "CASE-SYNTHETIX-20260311-003-1502",
+      "rank": 3,
+      "title": "SynthetixBridgeToOptimism._initiateDeposit(address,uint256) (contracts/SynthetixBridgeToOptimism.sol",
+      "location": "data/repos/synthetix/contracts/SynthetixBridgeToOptimism.sol:181",
+      "confidence": "needs_review",
+      "severity": "high",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
+      "score": 2540,
+      "score_breakdown": {
+        "base_score": 1080,
+        "protocol_weight": 1.4,
+        "protocol_type": "bridge",
+        "check_weight": 1.2,
+        "file_weight": 1.4,
+        "final_score": 2540
+      }
+    }
+  ]
+}

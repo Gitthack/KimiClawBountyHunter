@@ -1,0 +1,68 @@
+{
+  "project": "mock-vault",
+  "generated_at": "2026-03-11T14:45:26.202789",
+  "stats": {
+    "total_raw": 500,
+    "after_noise_filter": 310,
+    "needs_review": 3,
+    "candidate": 0,
+    "observation": 0,
+    "output_top": 3
+  },
+  "triage_items": [
+    {
+      "case_id": "CASE-MOCK-VAULT-20260311-001-1946",
+      "rank": 1,
+      "title": "SynthetixBridgeToOptimism.finalizeWithdrawal(address,uint256) (contracts/SynthetixBridgeToOptimism.s",
+      "location": "data/repos/synthetix/contracts/VaultToOptimism.sol:131",
+      "confidence": "needs_review",
+      "severity": "high",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
+      "score": 2963,
+      "score_breakdown": {
+        "base_score": 1080,
+        "protocol_weight": 1.4,
+        "protocol_type": "vault",
+        "check_weight": 1.4,
+        "file_weight": 1.4,
+        "final_score": 2963
+      }
+    },
+    {
+      "case_id": "CASE-MOCK-VAULT-20260311-002-0aad",
+      "rank": 2,
+      "title": "SynthetixBridgeToOptimism.depositReward(uint256) (contracts/SynthetixBridgeToOptimism.sol#98-103) ig",
+      "location": "data/repos/synthetix/contracts/SynthetixBridgeToOptimism.sol:98",
+      "confidence": "needs_review",
+      "severity": "high",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
+      "score": 2540,
+      "score_breakdown": {
+        "base_score": 1080,
+        "protocol_weight": 1.4,
+        "protocol_type": "vault",
+        "check_weight": 1.2,
+        "file_weight": 1.4,
+        "final_score": 2540
+      }
+    },
+    {
+      "case_id": "CASE-MOCK-VAULT-20260311-003-1359",
+      "rank": 3,
+      "title": "SynthetixBridgeToOptimism.finalizeWithdrawal(address,uint256) (contracts/SynthetixBridgeToOptimism.s",
+      "location": "data/repos/synthetix/contracts/SynthetixBridgeToOptimism.sol:131",
+      "confidence": "needs_review",
+      "severity": "high",
+      "quick_judge": "YES\uff08\u660e\u663e\u6709\u95ee\u9898\uff09",
+      "score": 2540,
+      "score_breakdown": {
+        "base_score": 1080,
+        "protocol_weight": 1.4,
+        "protocol_type": "vault",
+        "check_weight": 1.2,
+        "file_weight": 1.4,
+        "final_score": 2540
+      }
+    }
+  ]
+}

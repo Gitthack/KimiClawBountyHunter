@@ -1,0 +1,11 @@
+{
+  "project": "synthetix",
+  "repo_url": "https://github.com/synthetixio/synthetix",
+  "repo_dir": "data/repos/synthetix",
+  "source_path": "data/repos/synthetix/README.md",
+  "backup_path": "data/readmes/synthetix/README_20260311_174218.md",
+  "backed_up_at": "2026-03-11T17:42:18.525340",
+  "method": "local",
+  "readme_size": 13478,
+  "readme_first_line": "# Synthetix"
+}
