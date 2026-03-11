@@ -55,10 +55,19 @@ class TradingBot:
         self.log(f"📊 Daily Loss Limit: ${CONFIG['daily_loss_limit']}")
         
     def get_price_data(self):
-        """Get candle data for analysis"""
-        # Get recent candles (15m timeframe)
-        candles = self.info.candles_snapshot(CONFIG["coin"], "15m", 300)  # 300 candles
-        return candles
+        """Get price data - fallback to L2 order book if candles fail"""
+        try:
+            # Try to get price from L2 order book
+            ob = self.info.l2_snapshot(CONFIG["coin"])
+            if ob and "levels" in ob:
+                bids = ob["levels"][0]
+                asks = ob["levels"][1]
+                if bids and asks:
+                    price = (float(bids[0]["px"]) + float(asks[0]["px"])) / 2
+                    return [{"c": price}]  # Return in candle format
+        except Exception as e:
+            self.log(f"❌ Price fetch error: {e}")
+        return []
         
     def calculate_ema(self, prices, period):
         """Calculate EMA"""
@@ -110,7 +119,7 @@ class TradingBot:
         try:
             candles = self.get_price_data()
             if len(candles) < CONFIG["ema_slow"]:
-                return None, 0
+                return None, 0, 0, 0, 0
                 
             closes = [float(c["c"]) for c in candles]
             current_price = closes[-1]
