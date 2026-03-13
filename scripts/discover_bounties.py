@@ -205,65 +205,123 @@ def discover_github(github_token=None):
 
 def discover_immunefi():
     """
-    使用 Immunefi GraphQL API 获取 bounty 项目
+    从 Immunefi 公开页面获取 bounty 项目列表
+    使用网页解析方式（GraphQL API 已不可用）
     """
-    print("\n🔍 Discovering from Immunefi GraphQL...")
+    print("\n🔍 Discovering from Immunefi...")
     
-    # Immunefi GraphQL endpoint
-    url = "https://immunefi.com/api/graphql"
-    
-    # GraphQL 查询 - 获取 bounty 项目
-    query = {
-        "query": """
-        query GetBountyPrograms {
-          bountyPrograms {
-            id
-            name
-            slug
-            maxBounty
-            vaultTVL
-            projectType
-            website
-            github
-          }
-        }
-        """
-    }
-    
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-    }
+    # 从 Immunefi explore 页面获取项目列表
+    url = "https://immunefi.com/bug-bounty/"
     
     try:
-        response = http_post(url, query, headers)
-        if response and "data" in response:
-            programs = response["data"].get("bountyPrograms", [])
-            
-            results = []
-            for prog in programs:
-                repo_url = prog.get("github", "")
-                if repo_url:
-                    results.append({
-                        "project": prog.get("slug", prog.get("name", "").lower().replace(" ", "-")),
-                        "repo_url": repo_url,
-                        "source": "immunefi",
-                        "bounty_max": prog.get("maxBounty"),
-                        "vault_tvl": prog.get("vaultTVL"),
-                        "protocol_type": prog.get("projectType", "unknown"),
-                        "website": prog.get("website"),
-                        "discovered_at": datetime.now().isoformat()
-                    })
-            
-            print(f"   ✅ Found {len(results)} bounty programs from Immunefi")
-            return results
+        headers = {
+            "User-Agent": "Mozilla/5.0 (compatible; BountyDiscovery/1.0)"
+        }
+        
+        if HAS_REQUESTS:
+            response = requests.get(url, headers=headers, timeout=30)
+            html = response.text if response.status_code == 200 else ""
         else:
-            print("   ⚠️  No data from Immunefi API")
+            import urllib.request
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=30) as r:
+                html = r.read().decode('utf-8')
+        
+        if not html:
+            print("   ⚠️  Could not fetch Immunefi page")
             return []
+        
+        # 解析项目链接 - 从页面中提取 /bug-bounty/PROJECT/information/ 格式
+        import re
+        
+        # 提取项目 slug
+        pattern = r'/bug-bounty/([^/]+)/information/'
+        matches = re.findall(pattern, html)
+        
+        # 去重并保持顺序
+        seen = set()
+        unique_slugs = []
+        for slug in matches:
+            if slug and slug not in seen and slug not in ['information', 'explore']:
+                seen.add(slug)
+                unique_slugs.append(slug)
+        
+        # 获取部分热门项目的 GitHub 链接（硬编码映射常用项目）
+        known_repos = {
+            "ssvnetwork": "https://github.com/ssv-network/ssv-network",
+            "ens": "https://github.com/ensdomains/ens-contracts",
+            "lombard-finance": "https://github.com/lombard-finance",
+            "aave": "https://github.com/aave/aave-v3-core",
+            "compound": "https://github.com/compound-finance/compound-protocol",
+            "uniswap": "https://github.com/Uniswap/v3-core",
+            "curve": "https://github.com/curvefi/curve-contract",
+            "balancer": "https://github.com/balancer/balancer-v2-monorepo",
+            "convex": "https://github.com/convex-eth/platform",
+            "makerdao": "https://github.com/makerdao/dss",
+            "liquity": "https://github.com/liquity/dev",
+            "eigenlayer": "https://github.com/Layr-Labs/eigenlayer-contracts",
+            "pendle": "https://github.com/pendle-finance/pendle-core",
+            "etherfi": "https://github.com/etherfi-protocol/smart-contracts",
+            "renzoprotocol": "https://github.com/Renzo-Protocol/contracts",
+            "rocketpool": "https://github.com/rocket-pool/rocketpool",
+            "lido": "https://github.com/lidofinance/lido-dao",
+            "frax": "https://github.com/FraxFinance",
+            "chainlink": "https://github.com/smartcontractkit/chainlink",
+            "layerzero": "https://github.com/LayerZero-Labs/LayerZero-v2",
+            "wormhole": "https://github.com/wormhole-foundation/wormhole",
+            "axelar": "https://github.com/axelarnetwork/axelar-cgp-solidity",
+            "stargate": "https://github.com/stargate-protocol/stargate",
+            "multichain": "https://github.com/anyswap",
+            "celer": "https://github.com/celer-network",
+            "across": "https://github.com/across-protocol/contracts",
+            "hop": "https://github.com/hop-protocol/hop",
+            "synapse": "https://github.com/synapsecns",
+            "optimism": "https://github.com/ethereum-optimism/optimism",
+            "arbitrum": "https://github.com/OffchainLabs/nitro-contracts",
+            "base": "https://github.com/base-org/contracts",
+            "zksync": "https://github.com/matter-labs/zksync-era",
+            "polygon": "https://github.com/0xPolygon",
+            "scroll": "https://github.com/scroll-tech/scroll-contracts",
+            "linea": "https://github.com/Consensys/linea-contracts",
+            "taiko": "https://github.com/taikoxyz/taiko-mono",
+            "mantle": "https://github.com/mantlenetworkio",
+        }
+        
+        results = []
+        for slug in unique_slugs[:50]:  # 限制前50个项目
+            repo_url = known_repos.get(slug.lower(), "")
+            if repo_url:
+                results.append({
+                    "project": slug.lower().replace("-", "_"),
+                    "repo_url": repo_url,
+                    "source": "immunefi",
+                    "bounty_max": None,  # 需要从详情页获取
+                    "vault_tvl": None,
+                    "protocol_type": "unknown",
+                    "website": f"https://immunefi.com/bug-bounty/{slug}/information/",
+                    "discovered_at": datetime.now().isoformat()
+                })
+        
+        print(f"   ✅ Found {len(results)} bounty programs from Immunefi")
+        return results
+        
     except Exception as e:
-        print(f"   ⚠️  Immunefi API error: {e}")
-        print("   💡 The GraphQL endpoint may require authentication or have changed")
-        return []
+        print(f"   ⚠️  Immunefi error: {e}")
+        print("   💡 Falling back to known Immunefi projects")
+        # 返回已知的高价值 Immunefi 项目
+        fallback_results = []
+        for name, repo in list(known_repos.items())[:15]:
+            fallback_results.append({
+                "project": name,
+                "repo_url": repo,
+                "source": "immunefi",
+                "bounty_max": None,
+                "vault_tvl": None,
+                "protocol_type": "unknown",
+                "website": f"https://immunefi.com/bug-bounty/{name}/information/",
+                "discovered_at": datetime.now().isoformat()
+            })
+        return fallback_results
 
 
 def discover_sherlock():
@@ -395,6 +453,67 @@ def detect_risk_tier(bounty_max, stars=0):
     return "low"
 
 
+def classify_bounty(bounty):
+    """
+    分类 bounty 为 investigate / watchlist / ignore
+    
+    investigate: 高优先级，立即分析
+    watchlist: 中等优先级，后续关注
+    ignore: 低优先级，忽略
+    """
+    project_name = bounty.get("project", "").lower()
+    description = (bounty.get("description", "") or "").lower()
+    protocol_type = detect_protocol_type(project_name, description)
+    bounty_max = bounty.get("bounty_max")
+    
+    # 解析赏金金额
+    bounty_amount = 0
+    if bounty_max:
+        import re
+        match = re.search(r'[\d,.]+[kKmM]?', str(bounty_max))
+        if match:
+            amount_str = match.group().replace(',', '').replace('.', '')
+            if amount_str.lower().endswith('k'):
+                bounty_amount = int(amount_str[:-1]) * 1000
+            elif amount_str.lower().endswith('m'):
+                bounty_amount = int(amount_str[:-1]) * 1000000
+            else:
+                try:
+                    bounty_amount = int(amount_str)
+                except:
+                    pass
+    
+    # Ignore 规则
+    ignore_patterns = [
+        "starter", "toolkit", "docs", "example", "demo", 
+        "sdk", "template", "awesome", "playground", "mock",
+        "vulnerable", "hack", "ctf", "exercise", "tutorial",
+        "training", "practice", "learning", "education"
+    ]
+    
+    if any(p in project_name for p in ignore_patterns):
+        return "ignore", f"Ignore pattern match: {project_name}"
+    
+    # Investigate 规则
+    high_value_protocols = ["bridge", "vault", "lending", "stablecoin"]
+    if protocol_type in high_value_protocols and bounty_amount >= 100000:
+        return "investigate", f"High value {protocol_type} with ${bounty_amount:,} bounty"
+    
+    if protocol_type in high_value_protocols and bounty_amount >= 50000:
+        return "investigate", f"High value {protocol_type} protocol"
+    
+    # Watchlist 规则
+    medium_value_protocols = ["dex", "staking", "derivatives"]
+    if protocol_type in medium_value_protocols and bounty_amount >= 50000:
+        return "watchlist", f"Medium value {protocol_type} with ${bounty_amount:,} bounty"
+    
+    if protocol_type in medium_value_protocols:
+        return "watchlist", f"Medium value {protocol_type} protocol"
+    
+    # 默认 ignore
+    return "ignore", f"Low priority: {protocol_type}"
+
+
 def create_watchlist_entry(bounty):
     """创建 watchlist 条目"""
     protocol_type = detect_protocol_type(
@@ -513,15 +632,30 @@ def main():
     print(f"✅ New repos: {len(new_bounties)}")
     print(f"⏭️  Already in watchlist: {len(existing_bounties)}")
     
+    # 分类新的 bounty
+    classified = {"investigate": [], "watchlist": [], "ignore": []}
+    
+    for bounty in new_bounties:
+        classification, reason = classify_bounty(bounty)
+        bounty["classification"] = classification
+        bounty["classification_reason"] = reason
+        classified[classification].append(bounty)
+    
+    print("\n📊 Classification:")
+    print(f"   🔴 Investigate: {len(classified['investigate'])}")
+    print(f"   🟡 Watchlist: {len(classified['watchlist'])}")
+    print(f"   ⚪ Ignore: {len(classified['ignore'])}")
+    
     # 显示新的 bounty
     if new_bounties:
         print("\nNew Bounties:")
         for i, b in enumerate(new_bounties[:10], 1):
-            print(f"   {i}. [{b['source']}] {b['project']}")
+            emoji = {"investigate": "🔴", "watchlist": "🟡", "ignore": "⚪"}.get(b.get("classification"), "⚪")
+            print(f"   {i}. {emoji} [{b['source']}] {b['project']}")
             if b.get('bounty_max'):
                 print(f"       Bounty: {b['bounty_max']}")
-            if b.get('stars'):
-                print(f"       Stars: {b['stars']}")
+            if b.get('classification'):
+                print(f"       Class: {b['classification']} - {b.get('classification_reason', '')}")
         if len(new_bounties) > 10:
             print(f"   ... and {len(new_bounties) - 10} more")
     
@@ -536,6 +670,11 @@ def main():
         "new_count": len(new_bounties),
         "existing_count": len(existing_bounties),
         "source_breakdown": source_counts,
+        "classification": {
+            "investigate": len(classified['investigate']),
+            "watchlist": len(classified['watchlist']),
+            "ignore": len(classified['ignore'])
+        },
         "new_bounties": new_bounties,
         "existing_bounties": existing_bounties
     }
@@ -544,6 +683,55 @@ def main():
         json.dump(output_data, f, indent=2)
     
     print(f"\n💾 Saved to: {output_file}")
+    
+    # 保存分类结果
+    classified_file = os.path.join(args.output_dir, f"discovery_classified_{datetime.now().strftime('%Y%m%d')}.json")
+    classified_data = {
+        "generated_at": datetime.now().isoformat(),
+        "summary": {
+            "total": len(new_bounties),
+            "investigate": len(classified['investigate']),
+            "watchlist": len(classified['watchlist']),
+            "ignore": len(classified['ignore'])
+        },
+        "investigate": [
+            {
+                "project": b["project"],
+                "repo_url": b["repo_url"],
+                "source": b["source"],
+                "bounty_max": b.get("bounty_max"),
+                "protocol_type": detect_protocol_type(b["project"], b.get("description", "")),
+                "classification": b["classification"],
+                "reason": b["classification_reason"]
+            }
+            for b in classified['investigate']
+        ],
+        "watchlist": [
+            {
+                "project": b["project"],
+                "repo_url": b["repo_url"],
+                "source": b["source"],
+                "bounty_max": b.get("bounty_max"),
+                "protocol_type": detect_protocol_type(b["project"], b.get("description", "")),
+                "classification": b["classification"],
+                "reason": b["classification_reason"]
+            }
+            for b in classified['watchlist']
+        ],
+        "ignored": [
+            {
+                "project": b["project"],
+                "repo_url": b["repo_url"],
+                "reason": b["classification_reason"]
+            }
+            for b in classified['ignore'][:20]  # 只保存前20个
+        ]
+    }
+    
+    with open(classified_file, "w") as f:
+        json.dump(classified_data, f, indent=2)
+    
+    print(f"💾 Classified saved to: {classified_file}")
     
     # 添加到 watchlist
     if new_bounties and not args.dry_run:

@@ -33,6 +33,7 @@ def parse_args():
     parser.add_argument("--input", "-i", help="Input daily targets JSON file")
     parser.add_argument("--output-dir", "-o", default="data/incoming", help="Output directory")
     parser.add_argument("--max-targets", "-n", type=int, default=3, help="Max targets to process")
+    parser.add_argument("--notify", action="store_true", help="Send Telegram notification after triage")
     return parser.parse_args()
 
 
@@ -203,6 +204,30 @@ def parse_triage_result(output):
     return result
 
 
+def send_telegram_notification(project_name):
+    """调用 send_telegram.py 发送通知"""
+    print("\n📱 Sending Telegram notification...")
+    
+    # 先格式化 alert
+    format_cmd = f"python3 scripts/format_alert.py --project {project_name}"
+    success, stdout, stderr = run_command(format_cmd, timeout=30)
+    
+    if not success:
+        print(f"   ❌ Format alert failed: {stderr[:200]}")
+        return False
+    
+    # 发送消息
+    send_cmd = "python3 scripts/send_telegram.py"
+    success, stdout, stderr = run_command(send_cmd, timeout=30)
+    
+    if success:
+        print("   ✅ Telegram notification sent")
+        return True
+    else:
+        print(f"   ❌ Send failed: {stderr[:200]}")
+        return False
+
+
 def send_telegram_report(results):
     """发送 Telegram 日报"""
     print("\n📱 Sending Telegram report...")
@@ -242,26 +267,15 @@ Targets processed: {len(results)}
 • Prioritize high-score protocols
 """
     
-    # 使用 telegram bot API
-    try:
-        import requests
-        
-        url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-        payload = {
-            "chat_id": TELEGRAM_CHAT_ID,
-            "text": message,
-            "parse_mode": "HTML"
-        }
-        
-        response = requests.post(url, json=payload, timeout=30)
-        if response.status_code == 200:
-            print("   ✅ Telegram report sent")
-            return True
-        else:
-            print(f"   ❌ Telegram error: {response.text[:200]}")
-            return False
-    except Exception as e:
-        print(f"   ❌ Failed to send Telegram: {e}")
+    # 使用 send_telegram.py 发送
+    send_cmd = f"python3 scripts/send_telegram.py --message '{message}'"
+    success, stdout, stderr = run_command(send_cmd, timeout=30)
+    
+    if success and "sent" in (stdout + stderr).lower():
+        print("   ✅ Telegram report sent")
+        return True
+    else:
+        print(f"   ⚠️  Telegram report skipped or failed")
         return False
 
 
@@ -362,6 +376,10 @@ def main():
         if triage:
             result["triage"] = triage
             result["success"] = True
+            
+            # 如果启用了通知且有 needs_review finding，发送 Telegram 通知
+            if args.notify and triage.get("needs_review", 0) > 0:
+                send_telegram_notification(target["project"])
         else:
             result["error"] = "Triage failed"
         
@@ -384,8 +402,9 @@ def main():
     # 保存报告
     save_report(results, args.output_dir)
     
-    # 发送 Telegram
-    send_telegram_report(results)
+    # 发送 Telegram 报告（如果启用了通知）
+    if args.notify:
+        send_telegram_report(results)
     
     print("\n" + "=" * 70)
     print("✅ Daily pipeline complete")

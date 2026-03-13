@@ -69,13 +69,29 @@ def validate_input_file(filepath):
     
     # 检查文件大小（防止加载过大的文件）
     size = os.path.getsize(filepath)
-    if size > 50 * 1024 * 1024:  # 50MB
-        return False, f"File too large ({size / 1024 / 1024:.1f} MB), max 50MB"
+    max_size = 100 * 1024 * 1024  # 100MB
+    if size > max_size:
+        return False, f"File too large ({size / 1024 / 1024:.1f} MB), max 100MB"
     
     if size == 0:
         return False, "File is empty"
     
     return True, None
+
+
+def find_scan_file(project_name, input_dir="data/incoming"):
+    """查找 scan 文件，优先使用 truncated 版本"""
+    # 优先尝试 truncated 版本（通常更小）
+    truncated_file = os.path.join(input_dir, f"{project_name}_slither_truncated.json")
+    if os.path.exists(truncated_file):
+        return truncated_file
+    
+    # 回退到完整版本
+    full_file = os.path.join(input_dir, f"{project_name}_slither.json")
+    if os.path.exists(full_file):
+        return full_file
+    
+    return None
 
 
 def load_json_file(filepath):
@@ -380,16 +396,42 @@ def main():
         print(f"🔍 Detected format: {detected_format}")
         
     else:
-        print("❌ No input specified")
-        print()
-        print("Usage:")
-        print("  --input <file.json>  # Import from file")
-        print("  --test               # Use sample data")
-        print()
-        print("💡 To import a manual scan:")
-        print("  1. Copy your scan JSON to data/incoming/my_scan.json")
-        print("  2. Run: python3 scripts/ingest_scan.py --input data/incoming/my_scan.json --project my_project")
-        return 1
+        # 自动查找 scan 文件
+        print("🔍 Auto-detecting scan file...")
+        scan_file = find_scan_file(args.project)
+        
+        if not scan_file:
+            print("❌ No scan file found")
+            print()
+            print("Expected files:")
+            print(f"  data/incoming/{args.project}_slither_truncated.json")
+            print(f"  data/incoming/{args.project}_slither.json")
+            print()
+            print("💡 To import a manual scan:")
+            print("  1. Copy your scan JSON to data/incoming/my_scan.json")
+            print("  2. Run: python3 scripts/ingest_scan.py --input data/incoming/my_scan.json --project my_project")
+            return 1
+        
+        print(f"📄 Found: {scan_file}")
+        
+        # 验证文件
+        valid, error = validate_input_file(scan_file)
+        if not valid:
+            print(f"❌ {error}")
+            return 1
+        
+        # 加载 JSON
+        data, error = load_json_file(scan_file)
+        if data is None:
+            print(f"❌ {error}")
+            print_format_help()
+            return 1
+        
+        input_source = scan_file
+        
+        # 自动检测格式
+        detected_format = detect_format(data)
+        print(f"🔍 Detected format: {detected_format}")
     
     # 2. 解析并归一化
     print(f"\n🔄 Normalizing findings...")

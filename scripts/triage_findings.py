@@ -188,19 +188,40 @@ def compute_file_weight(file_path, scoring_rules):
 
 
 def is_known_noise(finding, project, noise_registry):
-    """检查是否是已知的 false_positive"""
+    """检查是否是已知的 false_positive - 支持宽松匹配"""
     if not noise_registry:
         return False, None
     
-    # 精确匹配：项目 + 文件 + 标题
-    exact_key = f"{project}:{finding.get('file')}:{finding.get('title')}"
-    if exact_key in noise_registry:
-        return True, noise_registry[exact_key]
+    finding_file = finding.get('file', '')
+    finding_title = finding.get('title', '')
+    finding_check = finding.get('check', '')
     
-    # 模糊匹配：项目 + 文件 + check
-    fuzzy_key = f"{project}:{finding.get('file')}:{finding.get('check')}"
-    if fuzzy_key in noise_registry:
-        return True, noise_registry[fuzzy_key]
+    for key, entry in noise_registry.items():
+        entry_project = entry.get('project', '')
+        entry_file = entry.get('file', '')
+        entry_title = entry.get('title', '')
+        entry_check = entry.get('check', '')
+        
+        # 项目必须匹配
+        if entry_project != project:
+            continue
+        
+        # 文件路径匹配（部分匹配即可）
+        file_match = (entry_file in finding_file) or (finding_file in entry_file)
+        
+        # 标题匹配（部分匹配即可）
+        title_match = (entry_title in finding_title) or (finding_title in entry_title)
+        
+        # check 类型匹配
+        check_match = entry_check == finding_check
+        
+        # 如果文件和check都匹配，认为是已知noise
+        if file_match and check_match:
+            return True, entry
+        
+        # 如果标题完全匹配，也认为是已知noise
+        if title_match and file_match:
+            return True, entry
     
     return False, None
 
@@ -251,8 +272,12 @@ def deduplicate_findings(findings):
     return list(seen.values())
 
 
-def determine_confidence(finding):
+def determine_confidence(finding, deprioritize_info=None):
     """确定置信度 - 严格版"""
+    # 如果是已知的 false positive，直接返回 known_noise
+    if deprioritize_info:
+        return "known_noise"
+    
     check = finding.get("check", "").lower()
     file_path = finding.get("file", "").lower()
     severity = finding.get("severity", "").lower()
@@ -287,14 +312,16 @@ def score_finding(finding, project, noise_registry, scoring_rules, protocol_type
     """为 finding 打分 - 支持 Protocol-Aware Scoring"""
     deprioritize_info = None
     score_breakdown = {}
+    finding_is_known_noise = False
     
     # 1. 基础分数（base_score）
     base_score = 0
     
     # 检查是否是已知噪音
     if deprioritize and noise_registry:
-        is_noise, noise_entry = is_known_noise(finding, project, noise_registry)
-        if is_noise:
+        is_noise_result, noise_entry = is_known_noise(finding, project, noise_registry)
+        if is_noise_result:
+            finding_is_known_noise = True
             base_score -= 500
             deprioritize_info = {
                 "reason": "Known false positive from noise registry",
@@ -306,9 +333,16 @@ def score_finding(finding, project, noise_registry, scoring_rules, protocol_type
     confidence_scores = {
         "needs_review": 1000,
         "candidate": 100,
-        "observation": 0
+        "observation": 0,
+        "known_noise": 0
     }
-    confidence = determine_confidence(finding)
+    
+    # 如果是 known noise，直接设为 observation，不加分
+    if is_known_noise:
+        confidence = "observation"
+    else:
+        confidence = determine_confidence(finding)
+    
     base_score += confidence_scores.get(confidence, 0)
     
     # severity 权重
@@ -349,7 +383,7 @@ def score_finding(finding, project, noise_registry, scoring_rules, protocol_type
     final_score = int(base_score * protocol_weight * check_weight * file_weight)
     score_breakdown["final_score"] = final_score
     
-    return final_score, deprioritize_info, score_breakdown
+    return final_score, deprioritize_info, score_breakdown, finding_is_known_noise
 
 
 def filter_noise(findings):
@@ -379,9 +413,17 @@ def filter_noise(findings):
     return filtered
 
 
-def generate_case(finding, project, rank, score, score_breakdown, deprioritize_info=None):
+def generate_case(finding, project, rank, score, score_breakdown, deprioritize_info=None, is_known_noise=False):
     """生成 case 条目"""
-    confidence = determine_confidence(finding)
+    
+    # 如果是 known noise，强制降级 confidence
+    if is_known_noise:
+        confidence = "observation"
+        status = "known_noise"
+    else:
+        confidence = determine_confidence(finding)
+        status = "open"
+    
     case_id = generate_case_id(project, finding, rank)
     
     next_steps = {
@@ -410,7 +452,7 @@ def generate_case(finding, project, rank, score, score_breakdown, deprioritize_i
         "quick_judge": quick_judges.get(confidence, "CHECK"),
         "confidence": confidence,
         "severity": finding.get("severity", "unknown"),
-        "status": "open",
+        "status": status,  # 使用 status 变量
         "score": score,
         "score_breakdown": score_breakdown,
         "created_at": datetime.now().isoformat(),
@@ -436,6 +478,7 @@ def save_triage(triage_items, project_name, all_count, filtered_count, output_di
     needs_review = [i for i in triage_items if i["confidence"] == "needs_review"]
     candidates = [i for i in triage_items if i["confidence"] == "candidate"]
     observations = [i for i in triage_items if i["confidence"] == "observation"]
+    known_noise = [i for i in triage_items if i.get("status") == "known_noise"]
     
     output_data = {
         "project": project_name,
@@ -446,6 +489,7 @@ def save_triage(triage_items, project_name, all_count, filtered_count, output_di
             "needs_review": len(needs_review),
             "candidate": len(candidates),
             "observation": len(observations),
+            "known_noise": len(known_noise),
             "output_top": len(triage_items)
         },
         "triage_items": triage_items
@@ -470,6 +514,7 @@ def save_cases(cases, project_name, deprioritized_count=0, output_dir="data/case
         "stats": {
             "total_cases": len(cases),
             "deprioritized": deprioritized_count,
+            "known_noise": len([c for c in cases if c.get("status") == "known_noise"]),
             "open": len([c for c in cases if c.get("status") == "open"]),
             "false_positive": len([c for c in cases if c.get("status") == "false_positive"]),
             "needs_review": len([c for c in cases if c.get("status") == "needs_review"]),
@@ -543,11 +588,11 @@ def main():
     
     scored = []
     for finding in deduped:
-        score, dep_info, score_breakdown = score_finding(
+        score, dep_info, score_breakdown, finding_is_known_noise = score_finding(
             finding, args.project, noise_registry, scoring_rules, protocol_type, not args.no_deprioritize
         )
         confidence = determine_confidence(finding)
-        scored.append((finding, score, confidence, dep_info, score_breakdown))
+        scored.append((finding, score, confidence, dep_info, score_breakdown, finding_is_known_noise))
     
     scored.sort(key=lambda x: (x[1], x[2]), reverse=True)
     
@@ -560,9 +605,9 @@ def main():
     triage_items = []
     deprioritized_count = 0
     
-    for rank, (finding, score, confidence, dep_info, score_breakdown) in enumerate(scored[:args.top], 1):
+    for rank, (finding, score, confidence, dep_info, score_breakdown, finding_is_known_noise) in enumerate(scored[:args.top], 1):
         # 生成 case
-        case = generate_case(finding, args.project, rank, score, score_breakdown, dep_info)
+        case = generate_case(finding, args.project, rank, score, score_breakdown, dep_info, finding_is_known_noise)
         cases.append(case)
         
         # 同时生成 triage item（包含 score_breakdown）
@@ -575,7 +620,9 @@ def main():
             "severity": case["severity"],
             "quick_judge": case["quick_judge"],
             "score": score,
-            "score_breakdown": score_breakdown
+            "score_breakdown": score_breakdown,
+            "status": case["status"],
+            "deprioritized": case.get("deprioritized", False)
         }
         triage_items.append(triage_item)
         
@@ -608,6 +655,7 @@ def main():
     print(f"   🔴 needs_review: {len([c for c in cases if c['confidence'] == 'needs_review'])}")
     print(f"   🟡 candidate: {len([c for c in cases if c['confidence'] == 'candidate'])}")
     print(f"   ⚪ observation: {len([c for c in cases if c['confidence'] == 'observation'])}")
+    print(f"   📉 known_noise: {len([c for c in cases if c['status'] == 'known_noise'])}")
     if deprioritized_count > 0:
         print(f"   📉 Deprioritized (known noise): {deprioritized_count}")
     

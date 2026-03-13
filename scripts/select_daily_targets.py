@@ -67,6 +67,17 @@ def get_existing_repos(watchlist_path):
     return existing
 
 
+def find_latest_classified_file(input_dir="data/incoming"):
+    """查找最新的 discovery classified 文件"""
+    if not os.path.exists(input_dir):
+        return None
+    files = [f for f in os.listdir(input_dir) if f.startswith("discovery_classified_") and f.endswith(".json")]
+    if not files:
+        return None
+    files.sort(reverse=True)
+    return os.path.join(input_dir, files[0])
+
+
 def parse_bounty_amount(bounty_str):
     """解析赏金金额"""
     if not bounty_str:
@@ -177,7 +188,7 @@ def calculate_score(repo):
     bounty_amount = parse_bounty_amount(repo.get("bounty_max"))
     bounty_score = min(bounty_amount / 1000, 100) * 5
     
-    stars = repo.get("stars", 0)
+    stars = repo.get("stars") or 0
     stars_score = stars / 100
     
     protocol_type = detect_protocol_type(repo.get("project", ""), repo.get("description", ""))
@@ -243,7 +254,7 @@ def generate_reason(score_breakdown, repo):
         reasons.append(f"{score_breakdown['protocol_type']} protocol")
     if score_breakdown["recency"] > 0:
         reasons.append("new repo")
-    if repo.get("stars", 0) > 100:
+    if (repo.get("stars") or 0) > 100:
         reasons.append("popular")
     
     # Scope 相关
@@ -277,7 +288,28 @@ def main():
     
     # 优先查找 verified targets 文件
     verified_file = find_latest_verified_file(args.output_dir)
-    if verified_file and not args.input:
+    classified_file = find_latest_classified_file(args.output_dir)
+    
+    # 首先尝试使用 discovery_classified 文件
+    if classified_file and not args.input:
+        print(f"📂 Using classified targets: {classified_file}")
+        data = load_json(classified_file)
+        if data:
+            # 优先从 investigate 中选择，不足则从 watchlist 补充
+            investigate = data.get("investigate", [])
+            watchlist = data.get("watchlist", [])
+            
+            print(f"   🔴 Investigate: {len(investigate)}")
+            print(f"   🟡 Watchlist: {len(watchlist)}")
+            
+            # 合并，investigate 在前
+            all_repos = investigate + watchlist
+            print(f"   Total candidates: {len(all_repos)}")
+            source = "classified"
+        else:
+            all_repos = []
+            source = None
+    elif verified_file and not args.input:
         print(f"📂 Using verified targets: {verified_file}")
         data = load_json(verified_file)
         if data:
@@ -359,7 +391,53 @@ def main():
     
     if not scored_repos:
         print("\n⚠️  No new repos to select")
-        return 0
+        print("   Falling back to watchlist selection...")
+        
+        # 从 watchlist 中选择尚未扫描或需要重新扫描的项目
+        watchlist = load_json(args.watchlist) or {"watchlist": []}
+        fallback_repos = []
+        
+        for item in watchlist.get("watchlist", []):
+            if not item.get("enabled", True):
+                continue
+            
+            # 选择标准：高优先级 + 未扫描或扫描次数少
+            priority = item.get("priority", "low")
+            run_count = item.get("run_count", 0)
+            last_status = item.get("last_status", "ready")
+            
+            if priority in ["high", "medium"] and (run_count < 2 or last_status != "reviewed"):
+                # 转换为 repo 格式
+                repo = {
+                    "project": item["project"],
+                    "repo_url": item["repo_url"],
+                    "source": item.get("source", "watchlist"),
+                    "bounty_max": None,
+                    "stars": item.get("last_top_score", 0),
+                    "description": item.get("notes", ""),
+                    "scope_status": "verified",  # watchlist 中的项目视为已验证
+                    "official_score": 80 if priority == "high" else 60,
+                    "relevance_score": 80,
+                    "is_fork": False,
+                    "protocol_type": item.get("protocol_type", "unknown")
+                }
+                fallback_repos.append(repo)
+        
+        print(f"   Watchlist candidates: {len(fallback_repos)}")
+        
+        if not fallback_repos:
+            print("❌ No candidates from watchlist either")
+            return 0
+        
+        # 计算分数
+        for repo in fallback_repos:
+            score_breakdown = calculate_score(repo)
+            scored_repos.append({
+                "repo": repo,
+                "score": score_breakdown
+            })
+        
+        source = "watchlist"
     
     # 按分数排序
     scored_repos.sort(key=lambda x: x["score"]["total"], reverse=True)

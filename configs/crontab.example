@@ -1,0 +1,11 @@
+# Bounty Radar Cron Configuration
+# 安装: crontab configs/crontab.example
+
+# 每天 09:00 运行完整的 bounty radar 流程
+0 9 * * * cd /root/.openclaw/workspace && ./scripts/run_daily.sh >> logs/cron_run.log 2>&1
+
+# 每天 09:30 健康检查（如果主流程失败）
+30 9 * * * cd /root/.openclaw/workspace && python3 scripts/system_health_check.py >> logs/health_check.log 2>&1
+
+# 每天 22:00 备份提醒
+0 22 * * * cd /root/.openclaw/workspace && echo "🕙 请备份以免未来走失 😵" | tee -a logs/backup_reminder.log

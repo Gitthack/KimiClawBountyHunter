@@ -84,6 +84,96 @@ workspace/
    python3 scripts/format_alert.py && python3 scripts/send_telegram.py
    ```
 
+---
+
+## 🚀 三命令运行模式（推荐）
+
+为了简化日常操作，系统提供三个统一命令入口：
+
+### 命令速查
+
+| 命令 | 作用 | 使用场景 |
+|------|------|----------|
+| `make start` | 一键启动今日完整流程 | 每天早上启动 bounty radar |
+| `make status` | 一键查看今日系统状态 | 随时检查运行进度 |
+| `make restart` | 今天流程失败后一键重启 | 失败恢复，从断点继续 |
+
+### 每日推荐操作顺序
+
+```bash
+# 1. 早上启动今日流程
+make start
+
+# 2. 随时检查状态（可选）
+make status
+
+# 3. 如果失败，一键恢复
+make restart
+```
+
+### 详细说明
+
+#### `make start` - 启动完整流程
+
+执行顺序：
+1. 发现新赏金项目 (`discover_bounties.py`)
+2. 验证赏金范围 (`verify_bounty_scope.py`)
+3. 选择今日目标 (`select_daily_targets.py`)
+4. 审批目标 (`approve_daily_targets.py`)
+5. 执行扫描流水线 (`run_daily_pipeline.py`)
+6. 生成每日报告 (`generate_daily_summary.py`)
+7. 发送 Telegram 通知 (`send_telegram.py`)
+
+**日志路径:** `logs/start_daily_YYYYMMDD.log`
+
+#### `make status` - 查看系统状态
+
+检查内容：
+- 今日是否生成 bounty discovery 文件
+- 今日是否生成 daily targets
+- 今日是否生成 triage / cases
+- 今日是否发送 Telegram
+- 最新日志文件路径
+- 最新 triage 文件路径
+
+**输出示例:**
+```
+🟢 FULLY RUNNING - 所有检查通过
+📁 今日日志: logs/start_daily_2026-03-12.log
+📁 Triage 文件: data/triage/synthetix_triage_20260312.json
+```
+
+#### `make restart` - 失败恢复
+
+智能检测失败点，从断点重新开始：
+- 如果 discovery 失败 → 从头开始
+- 如果 targets 未生成 → 从 select 开始
+- 如果 pipeline 失败 → 从 pipeline 开始
+- 保留已有有效输出，只清理损坏文件
+
+**日志路径:** `logs/restart_daily_YYYYMMDD.log`
+
+### 常见失败恢复指南
+
+| 问题 | 先跑哪个命令 | 说明 |
+|------|--------------|------|
+| Telegram 没发出去 | `make restart` | 自动检测，从 pipeline 恢复 |
+| Discovery 没跑 | `make start` | 完整流程尚未开始 |
+| 扫描卡住了 | `make restart` | 从 pipeline 步骤继续 |
+| 不确定状态 | `make status` | 先检查，再决定 |
+
+### 文件路径参考
+
+| 类型 | 路径 |
+|------|------|
+| 每日日志 | `logs/start_daily_YYYYMMDD.log` |
+| 健康状态 | `data/health/last_success.json` |
+| 今日数据 | `data/incoming/` |
+| Triage 结果 | `data/triage/*_triage_*.json` |
+| Cases | `data/cases/*_cases_*.json` |
+
+---
+
 ## 安全边界
 
 ### Finding 等级定义
@@ -2492,3 +2582,336 @@ Detected workspace README at: ./README.md
 This is likely a bug...
 ```
 
+## Phase 15: Submission Draft Builder
+
+为人工确认后的 finding 生成标准化 bounty submission 草稿，帮助更快提交 Sherlock / Code4rena / Immunefi 类报告。
+
+### 安全约束
+
+- ❌ 不做 exploit 自动化
+- ❌ 不做攻击能力生成
+- ✅ 只为人工确认后的 finding 生成草稿
+- ✅ 所有 hypothesis 明确标注 "needs validation"
+- ✅ 非 needs_review 状态显示警告
+
+### 使用方式
+
+```bash
+python3 scripts/build_submission_draft.py \
+  --project synthetix \
+  --case-id WL-SYNTH-20260311_001 \
+  --notes "发现于跨链桥ETH转账函数，需验证重入保护"
+```
+
+### 输出模板结构
+
+草稿模板包含以下字段：
+- **Title**: Finding 标题
+- **Severity (Draft)**: 草稿严重级别
+- **Summary**: 简要描述
+- **Affected File/Function**: 具体位置
+- **Score Breakdown**: 评分来源解释
+- **Root Cause Hypothesis**: [TO BE VALIDATED]
+- **Attack Path Hypothesis**: [TO BE VALIDATED] 待验证的攻击场景
+- **Required Validation**: 人工检查清单
+- **Open Questions**: 待解答问题
+- **Suggested Fix Direction**: 修复建议
+
+### 关键安全机制
+
+| 机制 | 作用 |
+|------|------|
+| **Hypothesis 标签** | 所有未验证内容标注 `[TO BE VALIDATED]` |
+| **Observation 警告** | 非 needs_review 状态显示警告横幅 |
+| **强制声明** | 底部必须声明 "DO NOT submit without full manual validation" |
+| **验证清单** | Required Validation 强制人工检查项 |
+
+### 草稿 vs 正式提交
+
+| 草稿 (Draft) | 正式提交 |
+|--------------|----------|
+| 自动生成的假设 | 人工验证后的确认 |
+| `[TO BE VALIDATED]` 标注 | 已验证的事实 |
+| 理论攻击路径 | 可复现的 PoC |
+| 待填写的占位符 | 完整的详细信息 |
+
+## Phase 16: Manual Validation Workflow
+
+将高分 finding 转成"人工验证工作流"，帮助判断一个 finding 是否值得提交 bounty。
+
+### 核心原则
+
+- ✅ 只做授权范围内的 bug bounty / contest 研究
+- ❌ 不做攻击自动化
+- ❌ 不做 exploit 生成
+- ❌ 不做绕过
+- ❌ 不做未授权测试
+- ✅ 所有输出都服务于"人工验证"和"高质量报告准备"
+
+### Triage ≠ 可提交 Finding
+
+**重要区分**：
+- **Triage** 是自动筛选，判断"是否值得人工看"
+- **Validation** 是人工确认，判断"是否真的是漏洞"
+- **Submission** 是最终报告，只有验证后才能提交
+
+### 工作流概览
+
+```
+┌─────────────────┐
+│  Triage Score   │
+│  High (≥2000)   │
+└────────┬────────┘
+         ▼
+┌─────────────────┐
+│ Generate Draft  │
+│  (Hypothesis)   │
+└────────┬────────┘
+         ▼
+┌─────────────────┐
+│Validation Check │
+│    Checklist    │
+└────────┬────────┘
+         ▼
+   ┌─────┴─────┐
+   ▼           ▼
+┌────────┐  ┌────────┐
+│likely  │  │likely  │
+│valid   │  │false   │
+└───┬────┘  └────────┘
+    │
+    ▼
+┌─────────────────┐
+│  Final Report   │
+│   Template      │
+└────────┬────────┘
+         ▼
+┌─────────────────┐
+│   Bounty        │
+│   Submission    │
+└─────────────────┘
+```
+
+### 1. 生成验证清单
+
+```bash
+python3 scripts/build_validation_checklist.py \
+  --project synthetix \
+  --case-id WL-SYNTH-20260311_001 \
+  --case-file data/cases/case_synthetix_WL-SYNTH-20260311_001.json
+```
+
+**输出内容**：
+- Finding 标题、文件/函数/行号
+- 为什么会被高分排序（评分解释）
+- 需要人工确认的前置条件（scope、duplicate check）
+- 需要查看的 modifier / access control
+- 敏感操作检查（external call / transfer / mint / burn / bridge / oracle）
+- 保护机制验证（nonReentrant、onlyOwner、pause、rate limit）
+- 实际资金影响评估
+- 现有逻辑缓解检查
+- False positive 可能性分析
+- **最终判断栏**：likely_valid / unclear / likely_false_positive
+
+### 2. 更新验证结果
+
+```bash
+# 标记为有效
+python3 scripts/update_validation_result.py \
+  --project synthetix \
+  --case-id WL-SYNTH-20260311_001 \
+  --status likely_valid \
+  --notes "验证完成：外部调用后状态更新，存在重入风险"
+
+# 标记为 false positive
+python3 scripts/update_validation_result.py \
+  --project synthetix \
+  --case-id WL-SYNTH-20260311_002 \
+  --status likely_false_positive \
+  --notes "已有 nonReentrant 保护，Slither 误报"
+
+# 标记为 duplicate
+python3 scripts/update_validation_result.py \
+  --project synthetix \
+  --case-id WL-SYNTH-20260311_003 \
+  --status duplicate \
+  --reason "已在审计报告 #45 中报告"
+
+# 标记为 out_of-scope
+python3 scripts/update_validation_result.py \
+  --project synthetix \
+  --case-id WL-SYNTH-20260311_004 \
+  --status out_of_scope \
+  --reason "仅 mock 合约受影响"
+```
+
+### 3. 生成正式报告模板
+
+**只有 `likely_valid` 的 case 才能生成**：
+
+```bash
+python3 scripts/build_final_report_template.py \
+  --project synthetix \
+  --case-id WL-SYNTH-20260311_001 \
+  --cases-file data/triage/synthetix_cases.json
+```
+
+**如果不是 likely_valid，会拒绝生成**：
+```
+❌ Cannot generate final report for status: observation
+   Only 'likely_valid' cases can proceed to final report
+
+   To proceed:
+   1. Complete validation checklist
+   2. Run: build_validation_checklist.py
+   3. Update status to 'likely_valid' if confirmed
+```
+
+### 状态定义
+
+| 状态 | 含义 | 后续动作 |
+|------|------|----------|
+| **likely_valid** | 人工验证确认是真实漏洞 | 可生成 final report，准备 PoC |
+| **unclear** | 需要更多调查 | 继续研究，24h 后重新评估 |
+| **likely_false_positive** | 误报或不可利用 | 记录到 noise registry，停止 |
+| **duplicate** | 已报告过 | 停止，不提交 |
+| **out_of_scope** | 超出范围 | 记录原因，停止 |
+
+### Noise Registry
+
+标记为 `likely_false_positive` 的 finding 会自动记录到：
+
+```json
+// data/triage/noise_registry.json
+{
+  "entries": [...],
+  "patterns": {
+    "reentrancy_false_positive": {
+      "count": 5,
+      "examples": [...]
+    }
+  }
+}
+```
+
+用于未来改进自动过滤。
+
+### Final Report vs Draft 的区别
+
+| Draft (Phase 15) | Final Report (Phase 16) |
+|------------------|-------------------------|
+| 自动生成，假设性质 | 仅 likely_valid 可生成 |
+| `[TO BE VALIDATED]` 标注 | 已验证的事实 |
+| 通用模板 | 项目特定的详细模板 |
+| 占位符 TODO | 必须填写的完整内容 |
+| 任何状态都可生成 | 只有 likely_valid 可生成 |
+
+### 什么时候该做什么
+
+| 场景 | 动作 |
+|------|------|
+| Triage score ≥ 2000 | 生成 draft + validation checklist |
+| 完成 validation checklist | update_validation_result.py |
+| 标记为 likely_valid | build_final_report_template.py |
+| 标记为 false_positive | 停止，记录到 noise registry |
+| 标记为 duplicate | 停止，检查原始报告 |
+| 标记为 out_of_scope | 停止，记录原因 |
+
+### 完整流程示例
+
+```bash
+# 1. 发现高分 finding，生成草稿
+python3 scripts/build_submission_draft.py \
+  --project synthetix \
+  --case-id WL-SYNTH-20260311_001
+
+# 2. 生成验证清单，逐项检查
+python3 scripts/build_validation_checklist.py \
+  --project synthetix \
+  --case-id WL-SYNTH-20260311_001 \
+  --case-file data/cases/case_synthetix_WL-SYNTH-20260311_001.json
+
+# 3. 完成检查后，更新状态
+python3 scripts/update_validation_result.py \
+  --project synthetix \
+  --case-id WL-SYNTH-20260311_001 \
+  --status likely_valid \
+  --notes "外部调用在状态更新前，无重入保护，确认可利用"
+
+# 4. 生成正式报告模板
+python3 scripts/build_final_report_template.py \
+  --project synthetix \
+  --case-id WL-SYNTH-20260311_001 \
+  --cases-file data/triage/synthetix_cases.json
+
+# 5. 填写报告，开发 PoC，提交 bounty
+# ... 人工完成 ...
+```
+
+
+## Phase 17: Always-On Automation Hardening
+
+确保 bounty radar 系统每天稳定自动运行、失败可见、状态可查。
+
+### 核心目标
+
+- ✅ 每天自动运行完整流程
+- ✅ 失败时中断并告警
+- ✅ 状态可追溯
+- ✅ 一键健康检查
+
+### 统一入口脚本
+
+**`scripts/run_daily.sh`** - 按顺序执行所有步骤：
+
+```bash
+./scripts/run_daily.sh
+```
+
+执行步骤：
+1. **Discover Bounties** - 发现新 repos
+2. **Verify Bounty Scope** - 验证 repo 真实性
+3. **Select Daily Targets** - 选择今日扫描目标
+4. **Approve Daily Targets** - 批准目标（支持 auto-approve）
+5. **Run Daily Pipeline** - 运行扫描和 triage
+6. **Generate Daily Summary** - 生成日报
+7. **Send Telegram** - 发送通知
+
+### 日志系统
+
+每天生成日志：`logs/daily_run_YYYYMMDD.log`
+
+### 健康状态文件
+
+`data/health/last_success.json` - 记录最后运行状态
+
+### 失败告警
+
+任一步失败时自动生成 failure report 并发送 Telegram 通知
+
+### 系统巡检
+
+```bash
+python3 scripts/system_health_check.py
+```
+
+### 自动调度配置
+
+```bash
+# 安装 cron
+crontab configs/crontab.example
+```
+
+### 故障排查
+
+**今天 09:00 没跑？**
+
+检查：
+1. `crontab -l` - Cron 是否安装
+2. `ps aux | grep cron` - 服务是否运行
+3. `cat data/health/last_success.json` - 最后运行时间
+4. `ls logs/daily_run_*.log` - 日志文件是否存在
+
+**最可能原因：**
+- Cron 未安装或配置错误
+- 脚本使用了相对路径而非绝对路径

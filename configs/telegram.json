@@ -1,13 +1,7 @@
 {
-  "telegram": {
-    "bot_token": "8688987151:AAG6Zs2s8P4vFMemS8pOLDOLJvGHuZ2ktfI",
-    "chat_id": "5033286881",
-    "enabled": true,
-    "send_mode": "batch",
-    "quiet_hours": {
-      "start": "23:00",
-      "end": "09:00",
-      "timezone": "Asia/Shanghai"
-    }
-  }
+  "bot_token": "8688987151:AAG6Zs2s8P4vFMemS8pOLDOLJvGHuZ2ktfI",
+  "chat_id": "5033286881",
+  "enabled": true,
+  "retry_count": 3,
+  "timeout_seconds": 30
 }

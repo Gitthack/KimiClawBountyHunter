@@ -42,7 +42,20 @@ def find_triage_file(project_name, triage_dir="data/triage"):
 def load_triage(triage_path):
     """加载 triage 结果"""
     with open(triage_path, "r") as f:
-        return json.load(f)
+        data = json.load(f)
+    
+    # 过滤掉 deprioritized 或 known_noise 的 items
+    items = data.get("triage_items", [])
+    filtered_items = [
+        item for item in items
+        if item.get("status") != "known_noise" and not item.get("deprioritized", False)
+    ]
+    
+    # 更新 stats
+    data["triage_items"] = filtered_items
+    data["stats"]["deprioritized_count"] = len(items) - len(filtered_items)
+    
+    return data
 
 
 def confidence_emoji(confidence):
@@ -142,8 +155,28 @@ def main():
     
     # 2. 加载数据
     triage_data = load_triage(triage_file)
-    items = triage_data.get("triage_items", [])
+    all_items = triage_data.get("triage_items", [])
     stats = triage_data.get("stats", {})
+    
+    # 过滤掉 known_noise 和 deprioritized 的 items
+    items = []
+    filtered_count = 0
+    for item in all_items:
+        confidence = item.get("confidence", "")
+        status = item.get("status", "")
+        is_deprioritized = item.get("deprioritized", False)
+        
+        # 跳过 known_noise、deprioritized、或 validation_status 为 likely_false_positive
+        if (confidence == "known_noise" or 
+            status == "known_noise" or 
+            is_deprioritized or
+            item.get("validation_status") == "likely_false_positive"):
+            filtered_count += 1
+            continue
+        items.append(item)
+    
+    if filtered_count > 0:
+        print(f"🚫 Filtered {filtered_count} known noise/deprioritized items")
     
     if not items:
         print("⚠️  No items to alert")
